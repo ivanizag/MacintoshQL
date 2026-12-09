@@ -1,0 +1,223 @@
+# MacintoshQL: design
+
+Unmodified Sinclair QL software running natively on a Macintosh Plus, on a
+Minerva ROM adapted to the Mac's hardware. No CPU emulation: the QL's 68008
+and the Plus's 68000 run the same code. The work is in giving that code the
+machine it expects.
+
+Target: a **Macintosh Plus with 4 MB**. Development and tests run on
+[izmac](https://github.com/ivanizag/izmac) (`-ram 4096`), and the real
+machine is checked from time to time.
+
+## Why it can work
+
+| | Sinclair QL | Macintosh Plus |
+|---|---|---|
+| CPU | 68008, 7.5 MHz, 8-bit bus, 20 address lines | 68000, 7.83 MHz, 16-bit bus, 24 address lines |
+| Address 0 | ROM | RAM, once the boot overlay is off |
+| Video | 32K at `$20000`, 512×256×4 or 256×256×8 | 512×342×1 at `$3FA700` (4 MB) |
+| Peripherals | ZX8301/ZX8302 at `$18000`, IPC (8049) | VIA, SCC, IWM, NCR 5380 |
+
+The QL's map from `$00000` to `$FFFFF` is plain RAM on a 4 MB Plus, so
+Minerva can sit at address 0 and every QL address can mean what QL software
+expects. QL software reaches the ROM through absolute addresses: the
+exception vectors, the vectored utilities from `$C0` upwards, and the system
+variables at `$28000`. Because of that, the Mac OS can't stay resident: its
+globals live where the QL's vectors are. **We take the machine over
+completely.** The Mac ROM is used only while loading.
+
+## Memory map
+
+```
+$000000-$00BFFF  Minerva, patched (could grow up to $17FFF if the ROM port is left unused)
+$00C000-$00FFFF  our QL driver ROM, found by Minerva's ROM-port scan ($4AFB0001)
+$018000-$01BFFF  QL I/O area, now RAM used as mailboxes:
+                   $18000 RTC: our code writes the Mac's clock here every second
+                   $18063 display control: read every frame (mode 4/8, screen 0/1)
+$020000-$39FFFF  QL screen 0/1, system variables, then RAM (~3.5 MB; a 640K setting
+                 for old software that misbehaves above 1 MB)
+$3A0000-$3BFFFF  screen conversion tables (mode 4 and 8, two dither phases, 64K each)
+$3C0000-$3EFFFF  our hardware layer: code, shadow screen (32K), pristine copy of Minerva
+$3F2700/$3FA700  Mac screen buffers (alternate/main); $3FFD00 sound buffer
+```
+
+Minerva's RAM sizing is told the top outright (reset flag "take the upper
+limit as gospel"). It must not probe, because the Mac decodes its RAM loosely
+and the probe would find the same RAM again higher up.
+
+## Components
+
+### Loader
+Boot blocks with version byte `$44`, as in
+[cpm68kmac](https://github.com/ivanizag/cpm68kmac). The ROM runs them
+before mounting anything. They read the boot tracks through `.Sony` (or the
+SCSI boot driver of an `Apple_Driver` partition), loading Minerva, our
+hardware layer and the microdrive images into high memory. Then they mask
+interrupts, copy Minerva to `$0` and jump to its reset entry. They never
+return to the Mac ROM.
+
+### Our hardware layer
+Code of our own, resident at the top of RAM:
+
+- **Interrupts.** We own the vectors. VIA = level 1, SCC = level 2, the
+  programmer's switch = level 4 (a monitor). VIA Timer 1 gives QDOS its
+  **50 Hz** frame interrupt: 783 360 Hz / 50 = 15 667.2 counts, with the
+  fraction spread over ticks. The 60.15 Hz VBL paces the screen refresh.
+- **Screen.** Every 16-bit QL screen word becomes one Mac byte: mode 4 gives
+  8 pixels, mode 8 gives 4 pixels at double width. A 64K lookup table per
+  mode and per dither phase does the conversion,
+  `move.w (a0)+,d0 / move.b (a1,d0.w),(a2)+`, about 26 cycles a word. The
+  colours become dither levels: black, red ≈ 25%, green ≈ 50–75%, white.
+  The QL's 256 lines sit **centred**, 1:1, with 43 blank lines above and
+  below (room for a status line later). With no MMU, writes can't be
+  trapped. Changes are found two ways: the patched Minerva screen driver
+  marks dirty rows, and a background scan compares a band of lines against
+  a shadow copy at each VBL, for programs that write to `$20000` directly.
+  The band size is tunable (32 lines costs about 15% of the CPU and covers
+  the whole screen about 7 times a second).
+- **Keyboard.** The Plus keyboard protocol over the VIA shift register
+  (Model Number, Inquiry, the keypad's `$79` prefix). It reports releases
+  too, so we keep a QL key-matrix image for `KEYROW`. Command → CTRL,
+  Option → ALT; F1–F5 on Cmd-1…5 or the keypad.
+- **Sound.** QL `BEEP` (pitch, pitch 2, grad x/y, wrap, fuzz, random)
+  generated into the 370-byte sound buffer at each VBL.
+- **Clock.** The RTC chip through the VIA, copied to the `$18000` mailbox.
+- **Serial.** SER1/SER2 on the SCC's modem and printer ports.
+- **SCSI.** A polled NCR 5380 driver, for saving microdrive images and,
+  later, a WIN device.
+- **Later:** the mouse.
+
+### Minerva patches
+Minerva's QL-specific hardware access all goes through `inc/pc` (ZX8302)
+and `inc/mc` (`mc_stat`). Every file that uses them is listed below:
+
+| Area | Files | Change |
+|---|---|---|
+| Reset, RAM test | `ss/ramt.asm`, `ss/init.asm` | Fixed RAM top; no ZX8302 init; clock from the mailbox |
+| Level-2 interrupt | `ss/int2.asm` | A new entry into the `frint` path, called by our VIA Timer 1 handler. The transmit, IPC and gap paths go to our code |
+| IPC | `ip/int.asm`, `ip/kbrd.asm`, `mt/ipcom.asm` | Key queue filled by our keyboard code, through the existing `ip_kbrd` and `tb/english` tables. `MT.IPCOM` answers KEYROW and BEEP |
+| Serial | `ss/iser.asm`, `od/ser.asm`, `mt/baud.asm` | SCC |
+| Microdrives | `md/*`, `dd/mdvsc.asm` | RAM-backed images, see below |
+| Network | `nd/phys.asm`, `od/net.asm` | Removed |
+| Display mode | `mt/dmode.asm` | Writes land in RAM; our VBL code reads `$18063` |
+| Clock | `mt/rclck.asm` | Reads the mailbox |
+
+`ss_int2` finds the system variables by computing `a7 & $8000`, so our
+handlers stay on QDOS's supervisor stack. In our copy of the vector table,
+autovector 1 points at our VIA handler and autovector 2 at our SCC handler.
+QL programs never write vectors, which are in ROM on a QL.
+
+Our patches live in their own tree, copied over the pinned upstream sources
+at build time (`tools/qlmake.py --overlay`). Upstream stays untouched.
+
+### Microdrives backed by RAM
+The directory driver (`dd/`) and `md_serve`, the server that runs as
+sectors pass under the head, stay as they are. They keep the map, medium
+names and slave blocks. Only the physical primitives (`md_sectr`,
+`md_read`, `md_write`, `md_verin`, `md_formt`) are replaced, with copies to
+and from a `.mdv` image in RAM (255 sectors of 686 bytes, the MiSTer/sQLux
+format). The tape passing the head is simulated by feeding `md_serve`
+several sectors per poll. Up to eight images stay resident.
+
+Images load at boot. At first, changes are lost at reset. Then they are
+written back to a SCSI partition through our 5380 driver.
+
+## Building
+
+`./dmake` runs `make` in the build container
+([docker/Dockerfile](docker/Dockerfile)). Minerva is built with the tools
+it was written for: Quanta's **QMAC** 1.06 and **QLINK**, QDOS programs
+run in **sQLux** with no window. QMake is replaced by
+[tools/qlmake.py](tools/qlmake.py), which reads `ROM/link` and the `cct`
+files and does three things:
+- assembles every source in one sQLux run (`EW dev8_QMAC,#3;...`, with the
+  report going to a log file);
+- concatenates the libraries on the host;
+- links in a second run.
+
+QMAC and QLINK are freeware for non-commercial use. They are downloaded
+when the image is built, checked against a SHA-256, and kept out of the
+repository. [tools/qdoszip.py](tools/qdoszip.py) unpacks them with their
+QDOS headers (the data space of a job), which a plain unzip loses.
+
+`./dmake verify-minerva` rebuilds the unmodified 1.98j4 and compares it
+with the released `Minerva_1.98j4.bin`. They are identical. It takes
+about 3½ minutes; incremental builds are a later improvement.
+
+Things learnt on the way:
+- sQLux needs `SDL_RENDER_DRIVER=software` to run on SDL's dummy video
+  driver.
+- QMAC writes its object files as type 2. On a host folder, sQLux keeps
+  that type as a Q-emulator header in front of the file, which must be
+  removed before concatenating libraries.
+- QLINK waits for a key when it finds errors, so the link run has a short
+  timeout.
+
+## Testing
+
+Go tests import izmac as a package (`replace ../izmac`). Its CPU is cycle
+exact, but it doesn't model the bus contention of video and sound, so the
+timings it gives are optimistic. Keep margins.
+
+1. **Our hardware layer, without Minerva.**
+   - Screen converter: compare the Mac buffer with a Go version of the
+     conversion.
+   - 50 Hz tick: over N frames, expect 50/60.15 per frame, with no drift.
+   - Keyboard: `PutKey` sequences checked against the matrix image and the
+     key queue.
+   - RTC mailbox: with `-starttime`.
+   - SCSI: blocks written and read back against an image.
+   - Sound buffer contents.
+2. **Minerva boots.** F1/F2 screen, then SuperBASIC. Checks on the system
+   variables and on the QL screen memory, read as text with Minerva's own
+   font.
+3. **QL programs.** SuperBASIC typed in, reporting through `SER1`, which
+   goes out of the SCC modem port to izmac's capture. The same programs run
+   on sQLux or a real QL for comparison.
+4. **Real software.** `.mdv` images, compared against saved screenshots
+   (repeatable with `-starttime`). Occasional runs on a real Plus.
+
+izmac pull requests expected:
+- `Poke`/`LoadAt` and `SetPC`/registers, for tests that skip the disk;
+- a PC breakpoint and step hook, and CPU traces that use symbols (from QLINK
+  maps);
+- the serial output readable from the Go API.
+
+Bus contention will not be modelled.
+
+## Compatibility to expect
+
+- **Works:** programs that use traps and vectors, programs that read system
+  variables at `$28000`, programs that write the screen directly (caught by
+  the background scan), and programs that write `$18063` directly.
+- **Doesn't work:** direct IPC or microdrive hardware access (copy
+  protection, some loaders), and real QL floppies (MFM, which the Plus's
+  GCR drive can't read).
+- **Risky:**
+  - Null-pointer writes, harmless on a QL, land in our in-RAM ROM. The
+    vector page is checked every frame and restored from the pristine copy.
+  - Flags kept in address bits 20–23.
+  - Timing loops: the Plus is roughly twice as fast.
+
+## Phases
+
+1. ✅ Toolchain: build container, unmodified Minerva rebuilt byte for byte.
+2. Bare metal on izmac: boot blocks, takeover, vectors, the Mac screen,
+   the 50 Hz timer; the Go test harness; the first izmac pull request.
+3. Minerva boots to the F1/F2 screen: IPC stubbed, screen converter.
+4. Keyboard → SuperBASIC; KEYROW, RTC, BEEP.
+5. Microdrive images in RAM; then saving to SCSI.
+6. Serial, mouse, protection of the ROM area, real software.
+
+## Sources
+
+- Minerva: <https://github.com/SinclairQL/Minerva> (GPL v2), pinned as
+  `third_party/minerva`.
+- sQLux: <https://github.com/SinclairQL/sQLux>.
+- QMAC, QLINK and their manuals:
+  <https://www.sinclairql.net/djw/asm/index.html>, mirror of
+  <https://dilwyn.theqlforum.com/asm/index.html>.
+- *Inside Macintosh* III, chapter 2, and the *Guide to the Macintosh Family
+  Hardware*.
+- cpm68kmac: <https://github.com/ivanizag/cpm68kmac>, the boot path and the
+  izmac test patterns.

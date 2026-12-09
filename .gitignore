@@ -1,0 +1,23 @@
+# Everything the build makes: ./dmake clean removes it
+/build/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Apple's files are not part of this project
+*.rom
+*.ROM
+
+# Editors and operating systems
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+
+# Claude Code's local settings
+.claude/settings.local.json
+
+# What the izmac emulator leaves where it runs
+izmac_*

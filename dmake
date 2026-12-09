@@ -1,0 +1,8 @@
+#!/bin/sh
+# Run make inside the macql-tools container, building it first when the
+# Dockerfile or what it copies has changed
+cd "$(dirname "$0")"
+tag="macql-tools:$(cat docker/Dockerfile tools/qdoszip.py | sha256sum | cut -c1-12)"
+docker image inspect "$tag" >/dev/null 2>&1 || \
+    docker build -t "$tag" -f docker/Dockerfile . || exit 1
+exec docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" -w /src "$tag" make "$@"
