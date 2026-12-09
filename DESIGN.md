@@ -145,6 +145,17 @@ the build on QMAC's warning 5F to keep it from happening.
   `$18003` are write-only registers, and Minerva's writes to them would land
   on the clock.
 - **Serial.** SER1/SER2 on the SCC's modem and printer ports.
+- **Interrupts masked.** Some games run in supervisor mode at `$2700` and
+  read the keyboard through MT.IPCOM. On a QL the screen shows all the same;
+  here the screen, the sound and the Mac's keyboard come with the VIA's
+  interrupts. So when the IPC is called with interrupts masked, it polls the
+  VIA first (`hal_poll`), leaving what is for Minerva pending in our byte.
+  A program that masks interrupts and never calls the IPC shows nothing.
+- **Two screens.** F3/F4, or `CALL 390` with bit 7, put Minerva's system
+  variables at `$30000`. Our reset works out where they go from the reset
+  flags, as Minerva does, keeps that in `hv_sv` for everything of ours that
+  reads them, and clears them first: Minerva's first trap reads them before
+  it does, and there our old slave block table would give it `$ffffffff`.
 - **SCSI.** A polled NCR 5380 driver ([src/hal/scsi.asm](src/hal/scsi.asm)):
   arbitration and selection, the command, status and messages by hand, and
   the data through the pseudo DMA addresses, blind within a block once the
@@ -188,7 +199,10 @@ QLay `.mdv` format MAME also reads: 255 slots of 686 bytes, each with its
 preambles, header, block and checksums as on tape. Each drive's head is a
 slot number, plus whether it sits between a header and its block. While
 Minerva has gap interrupts enabled (`sv_pcint`), VIA timer 2 gives one every
-2 ms, a sector each, so a revolution takes half a second instead of seven.
+10 ms, a sector each, so a revolution takes 2.5 seconds instead of seven. It
+can't be much faster: Minerva runs a drive down after 13 idle gaps, and its
+scatter load of files over 4K only reads once a retry, at the next scheduler
+tick, finds the drive still running (at 2 ms it never did).
 All eight drives have a place; a drive whose tape has no sectors is a drive
 with no cartridge. FORMAT writes a whole tape at once: sector 0 (the map),
 then 253 down to 1, and one empty slot for the splice.
@@ -281,7 +295,7 @@ Bus contention will not be modelled.
 ## Compatibility to expect
 
 - **Works:** programs that use traps and vectors, programs that read system
-  variables at `$28000`, programs that write the screen directly (caught by
+  variables at `$28000` (or `$30000` with two screens), programs that write the screen directly (caught by
   the background scan), and programs that write `$18063` directly.
 - **Doesn't work:** direct IPC or microdrive hardware access (copy
   protection, some loaders), and floppies: the Plus's GCR drive can't read
@@ -306,7 +320,21 @@ Bus contention will not be modelled.
    of five countries, and the keycaps diagram.
 5. ✅ Microdrive images in RAM, written through to the SCSI disk; the QL
    starts from SCSI with no floppy; cartridges made on the PC.
-6. Serial, mouse, protection of the ROM area, real software.
+6. Real software: QL programs from the internet run off the SCSI disk,
+   with a report of what works.
+
+### ToDo, later
+
+- **Serial:** SER1/SER2 on the SCC's modem and printer ports, interrupt
+  driven, into Minerva's queues, `BAUD` included. Minerva's `ss_wser` waits
+  on bit 7 of `pc_intr`, which on the Mac is plain RAM: it needs the same
+  treatment as the other interrupts. izmac's serial capture would then give
+  the tests a channel better than POKEs.
+- **Protection of the ROM area:** no MMU, so check the vector page every
+  frame and restore it from the pristine copy; a checksum of the rest of
+  Minerva in the status block, to see when a program writes over it.
+- **Mouse:** as cursor keys, or as a pointer for the software that knows
+  one; to be decided.
 
 ## Sources
 

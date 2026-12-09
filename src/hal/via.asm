@@ -7,7 +7,13 @@
 * tick never drifts from the machine's clock. The latch for the next period
 * is written in each interrupt; writing the latch does not restart the count.
 *
-* While a microdrive runs, timer 2 gives Minerva its gap interrupts.
+* While a microdrive runs, timer 2 gives Minerva its gap interrupts, one
+* every 10ms. A real tape passes a sector every 28ms or so, and Minerva
+* counts on the drive running for a while: it runs it down after 13 gaps with
+* nothing to do, and its scatter load (dd/mdvsc.asm), which LOAD, LRESPR and
+* EXEC use for files of more than 4K, only reads once a retry finds the drive
+* still running. At one gap every 2ms the drive had stopped by the next
+* scheduler tick, every time, and the load waited for ever.
 *
 * With Minerva running, each tick becomes its frame interrupt: the frame bit
 * goes up in hal_intr, where our Minerva looks for it, and the interrupt goes
@@ -17,7 +23,7 @@
 * chip moved on since the last one: one, unless interrupts were masked for
 * long enough to miss some, as Minerva does while it starts.
 
-        xdef    hal_via,hal_l1
+        xdef    hal_via,hal_l1,hal_poll
         xref    hal_scr,hal_rtc,hal_kbin,hal_kbsr,hal_kbtk,hal_snd,hal_sini
 
         include 'dev7_mql_inc_mac'
@@ -27,8 +33,7 @@
 
 t1.short equ    15665           latch for 15667 cycles
 t1.long  equ    15666           latch for 15668 cycles, one tick in five
-t2.gap   equ    1567            2ms from one microdrive sector to the next
-sv_pcint equ    $28035          Minerva's copy of its interrupt masks
+t2.gap   equ    7836            10ms from one microdrive sector to the next
 pc..mskg equ    5               the gap interrupt is enabled
 pc.intrf equ    1<<3            the frame interrupt, in hal_intr
 pc.intrg equ    1<<0            the gap interrupt
@@ -57,6 +62,45 @@ hal_via
 hal_l1
         movem.l d0-d2/a0,-(sp)
         lea     hal_base,a0
+        bsr.s   via_srv
+        tst.b   d2
+        beq.s   done
+        move.l  hv_qli2(a0),d0
+        beq.s   done            no Minerva: the tick is just counted
+        or.b    d2,hal_intr     the interrupts for Minerva
+        move.l  12(sp),a0       a0 as it was
+        move.l  d0,12(sp)       Minerva's level 2 entry over it, for the rts
+        movem.l (sp)+,d0-d2
+        move.w  #$2200,sr       on as a level 2 interrupt
+        rts                     with the processor's frame under it
+done
+        movem.l (sp)+,d0-d2/a0
+        rte
+
+* The VIA polled, for a program that runs with the interrupts masked and calls
+* the IPC to read the keyboard. On a QL its screen shows all the same; here
+* the screen, the sound and the Mac's keyboard come with the VIA's interrupts,
+* so they are seen to now. What is for Minerva waits in hal_intr for the next
+* time its interrupts are on.
+hal_poll
+        move    sr,-(sp)
+        or.w    #$0700,sr
+        movem.l d0-d2/a0,-(sp)
+        lea     hal_base,a0
+        bsr.s   via_srv
+        tst.l   hv_qli2(a0)
+        beq.s   pdone
+        or.b    d2,hal_intr
+pdone
+        movem.l (sp)+,d0-d2/a0
+        move    (sp)+,sr
+        rts
+
+* What the VIA has to say
+* a0 -ip - hal_base
+* d2 -  o- the interrupts for Minerva, as in hal_intr
+* d0-d1 destroyed
+via_srv
         moveq   #0,d2           no interrupts for Minerva yet
         move.b  via_ifr,d0
         and.b   via_ier,d0      only what we asked for
@@ -69,7 +113,10 @@ hal_l1
         bne.s   t2run
         tst.l   hv_qli2(a0)
         beq.s   t2run           no Minerva
-        btst    #pc..mskg,sv_pcint
+        move.l  a1,-(sp)
+        move.l  hv_sv(a0),a1    Minerva's system variables
+        btst    #pc..mskg,sv_pcint(a1)
+        move.l  (sp)+,a1
         beq.s   t2run
         st      hv_t2on(a0)     Minerva wants gaps: a drive is running
         move.b  #t2.gap&255,via_t2cl
@@ -94,7 +141,10 @@ not_t1
         btst    #via..t2,d0
         beq.s   not_t2
         move.b  #1<<via..t2,via_ifr
-        btst    #pc..mskg,sv_pcint
+        move.l  a1,-(sp)
+        move.l  hv_sv(a0),a1    Minerva's system variables
+        btst    #pc..mskg,sv_pcint(a1)
+        move.l  (sp)+,a1
         bne.s   gap
         sf      hv_t2on(a0)     the drive has stopped
         bclr    #0,hal_intr
@@ -135,18 +185,6 @@ not_sec
         jsr     hal_snd         and the next buffer of sound
         movem.l (sp)+,d0-d7/a1-a6
 not_vbl
-        tst.b   d2
-        beq.s   done
-        move.l  hv_qli2(a0),d0
-        beq.s   done            no Minerva: the tick is just counted
-        or.b    d2,hal_intr     the interrupts for Minerva
-        move.l  12(sp),a0       a0 as it was
-        move.l  d0,12(sp)       Minerva's level 2 entry over it, for the rts
-        movem.l (sp)+,d0-d2
-        move.w  #$2200,sr       on as a level 2 interrupt
-        rts                     with the processor's frame under it
-done
-        movem.l (sp)+,d0-d2/a0
-        rte
+        rts
 
         end

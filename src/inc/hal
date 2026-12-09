@@ -40,6 +40,8 @@ ql.epoch equ    1798848000      seconds from 1904 to 1961
 * Minerva's reset: the magic it checks in a5, and the reset type in d1
 ql_magic equ    $5c     where Minerva keeps its magic longword
 ql.reset equ    ql_top!%00001   memory up to ql_top, quick reset, wait F1-F4
+i.sp     equ    $28480  Minerva's supervisor stack, with one screen
+sv.len   equ    $480    its system variables, and that stack
 
 * The status block, at hal_base+hs_xxxx, for the tests and the debugger.
 * Its layout does not change without changing hs.vers.
@@ -136,6 +138,7 @@ hv_mdhd  ds.b   md.drivs the slot under the head of each drive
 hv_mdblk ds.b   md.drivs the head is between a sector's header and its block
 hv_t2on  ds.b   1       timer 2 is giving gap interrupts
          ds.b   1
+hv_sv    ds.l   1       Minerva's system variables: $28000, $30000 with two screens
 hv_end
 
 * What Minerva uses of ours, at fixed addresses
@@ -156,10 +159,12 @@ hj_kbenc equ    $11c    entry ip_kbrd calls instead of the keyboard encoder, a3
 * Minerva's display control register, in RAM
 mc_stat  equ    $18063
 
-* What we read of Minerva's system variables
-sv_base  equ    $28000
-sv_caps  equ    sv_base+$88 byte: Caps Lock is on
-sv_chtop equ    sv_base+$7c long: the extension, with...
+* What we read of Minerva's system variables, from hv_sv
+sv_rand  equ    $2e       word: a random number
+sv_pcint equ    $35       byte: its copy of the interrupt masks
+sv_chtop equ    $7c       long: the extension, with...
+sv_caps  equ    $88       byte: Caps Lock is on
+sv_mdrun equ    $ee       byte: the microdrive running
 sx_f0    equ    $28       the fonts, $1f to $7f
 sx_f1    equ    $2c       and $80 to $bf
 

@@ -374,7 +374,36 @@ def source(spec):
     data = open(spec, 'rb').read()
     if len(data) != MDV_LEN:
         sys.exit(f'{spec}: {len(data)} bytes, not a QLay image of {MDV_LEN}')
-    return data
+    return repaired(spec, data)
+
+
+def repaired(spec, image):
+    """a QLay image with the checksums of its sector and block headers made
+    right. Images made by some tools have files written into them with the
+    block headers changed and their checksums not: Minerva, as a QL, checks
+    them and won't read those blocks. A bad data checksum is only reported:
+    that is the data damaged."""
+    image = bytearray(image)
+    fixed = damaged = 0
+    for s in range(SLOTS):
+        b = s * SLOT
+        if image[b + 10:b + 12] != b'\xff\xff':
+            continue
+        for start, end in ((12, 26), (40, 42)):
+            if start == 40 and image[b + 38:b + 40] != b'\xff\xff':
+                continue
+            good = checksum(image[b + start:b + end])
+            if image[b + end:b + end + 2] != good:
+                image[b + end:b + end + 2] = good
+                fixed += 1
+        if image[b + 38:b + 40] == b'\xff\xff' and \
+                image[b + 564:b + 566] != checksum(image[b + 52:b + 564]):
+            damaged += 1
+    if fixed:
+        print(f'{spec}: {fixed} header checksums put right', file=sys.stderr)
+    if damaged:
+        print(f'{spec}: {damaged} blocks with bad data checksums', file=sys.stderr)
+    return bytes(image)
 
 
 def main():

@@ -12,7 +12,7 @@
 * slot of a bit the QL sends, as on the real link.
 
         xdef    hal_ipcrw
-        xref    hal_sgo,hal_soff
+        xref    hal_sgo,hal_soff,hal_poll
 
         include 'dev7_mql_inc_hal'
 
@@ -26,6 +26,11 @@
 * d6 -  o- $ffff0001
 hal_ipcrw
         move    sr,-(sp)
+        move.w  (sp),d0
+        and.w   #$0700,d0
+        beq.s   ipcon
+        jsr     hal_poll        the caller has the interrupts masked
+ipcon
         or.w    #$0700,sr       the keyboard interrupt fills the key queue
         movem.l d2-d4/a0,-(sp)
         lea     hal_base,a0

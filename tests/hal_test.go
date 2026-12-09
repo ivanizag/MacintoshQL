@@ -33,6 +33,7 @@ const (
 	hsIpcn  = 112
 	hsLines = 116
 	hsKeys  = 120
+	hsGaps  = 124
 	hsScid  = 128
 	hsMdpar = 132
 	hsScblk = 136

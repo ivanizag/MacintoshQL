@@ -144,7 +144,7 @@ func startBoot(t *testing.T, disk string) *izmac.Mac {
 	m := bootFrom(t, disk)
 	m.RunFrames(120)
 	key(t, m, "Keypad1")
-	m.RunFrames(400)
+	m.RunFrames(1000) // a revolution of the tape takes 2.5 s
 	noException(t, m)
 	return m
 }
@@ -225,5 +225,58 @@ func TestACartridgeMadeOnTheHostBoots(t *testing.T) {
 	basicWait(t, m, "OPEN_IN #4,mdv2_note: INPUT #4,a$: CLOSE #4: POKE 98564,CODE(a$)")
 	if v := m.Peek(pokeArea + 4); v != 'P' {
 		t.Errorf("read back %v from the blank cartridge", v)
+	}
+}
+
+func TestABigFileIsLoaded(t *testing.T) {
+	// a file of 80 sectors, made on the host, read whole into memory
+	dir := filepath.Join(t.TempDir(), "Big")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	data := make([]byte, 40000)
+	for i := range data {
+		data[i] = byte(i % 251)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "big"), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	disk := diskCopy(t, bootDisk)
+	mqlhd(t, "put", disk, "1", dir)
+	m := bootFrom(t, disk)
+	m.RunFrames(120)
+	key(t, m, "Keypad1")
+	m.RunFrames(180)
+	typeText(t, m, "a=RESPR(40000): LBYTES mdv1_big,a: POKE 98560,PEEK(a+39999): POKE 98561,PEEK(a+20000)\n")
+	for i := 0; i < 30 && m.Peek(pokeArea) == 0xff; i++ {
+		m.RunFrames(300)
+		t.Logf("%d s: gaps %d", 5*(i+1), m.PeekLong(halBase+hsGaps))
+	}
+	noException(t, m)
+	saveScreen(t, m)
+	if v := m.Peek(pokeArea); v != byte(39999%251) {
+		t.Errorf("the last byte read is %v", v)
+	}
+	if v := m.Peek(pokeArea + 1); v != byte(20000%251) {
+		t.Errorf("a byte in the middle is %v", v)
+	}
+}
+
+func TestTheDrivesWorkWithTwoScreens(t *testing.T) {
+	// F4: TV mode and two screens, Minerva's system variables at $30000,
+	// where the hardware layer has to find them too
+	m := bootFrom(t, diskCopy(t, bootDisk))
+	m.RunFrames(120)
+	key(t, m, "Keypad4")
+	m.RunFrames(300)
+	noException(t, m)
+	if v := m.PeekWord(0x30000); v != 0xd254 {
+		t.Fatalf("no system variables at $30000: %04x", v)
+	}
+	basicWait(t, m, "FORMAT mdv1_Mac")
+	basicWait(t, m, "OPEN_NEW #4,mdv1_note: PRINT #4,\"Plus\": CLOSE #4")
+	basicWait(t, m, "OPEN_IN #4,mdv1_note: INPUT #4,a$: CLOSE #4: POKE 98560,CODE(a$)")
+	if v := m.Peek(pokeArea); v != 'P' {
+		t.Errorf("read back %v from the file", v)
 	}
 }

@@ -25,7 +25,7 @@
 * replace (Minerva's md/read.asm, md/write.asm and md/formt.asm). The head of
 * each drive is a slot number, and whether it is between that slot's header
 * and its block. The drive is the one running, sv_mdrun; the gap interrupts
-* come from VIA timer 2 (via.asm), a sector every 2ms. What is written goes
+* come from VIA timer 2 (via.asm), a sector every 10ms. What is written goes
 * to the SCSI disk at once (scsi.asm).
 
         xdef    hal_mdsec,hal_mdrd,hal_mdvr,hal_mdwr,hal_mdfmt
@@ -47,15 +47,16 @@ so.dcs   equ    564
 md.slot  equ    686
 md.slots equ    255
 
-sv_rand  equ    $2802e          Minerva's system variables
-sv_mdrun equ    $280ee
 err.iu   equ    -9
 
 * The drive running: its image in a4, its number less one in d6
 * d0 -  o- 0 if there is one, negative if not
 drive
+        move.l  a0,-(sp)
+        move.l  hal_base+hv_sv,a0
         moveq   #0,d6
-        move.b  sv_mdrun,d6
+        move.b  sv_mdrun(a0),d6
+        move.l  (sp)+,a0
 image
         subq.b  #1,d6
         cmp.b   #md.drivs,d6
@@ -311,7 +312,10 @@ mf.dir   equ    245             the directory sector
 mf.secs  equ    254             sectors on the tape
 
 hal_mdfmt
-        tst.b   sv_mdrun
+        move.l  a0,-(sp)
+        move.l  hal_base+hv_sv,a0
+        tst.b   sv_mdrun(a0)
+        move.l  (sp)+,a0
         bne.l   fmtiu           a drive is running
         move.w  d1,d6
         bsr.l   image
@@ -355,8 +359,11 @@ fmname
 fmpad
         move.b  d2,(a0)+
         dbra    d0,fmname
-        move.b  sv_rand,(a0)+
-        move.b  sv_rand+1,(a0)+
+        move.l  a1,-(sp)
+        move.l  hal_base+hv_sv,a1
+        move.b  sv_rand(a1),(a0)+
+        move.b  sv_rand+1(a1),(a0)+
+        move.l  (sp)+,a1
         move.l  d4,-(sp)
         lea     so.hdr(a2),a0
         moveq   #14-1,d0

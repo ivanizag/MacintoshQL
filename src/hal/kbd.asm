@@ -447,7 +447,10 @@ plain
         beq.s   plcaps
         moveq   #lay.shf,d3
 plcaps
-        tst.b   sv_caps
+        move.l  a1,-(sp)
+        move.l  hal_base+hv_sv,a1
+        tst.b   sv_caps(a1)
+        move.l  (sp)+,a1
         beq.s   layer
         addq.b  #lay.caps,d3
 

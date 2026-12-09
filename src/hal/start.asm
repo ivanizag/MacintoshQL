@@ -132,6 +132,23 @@ reset
         move.l  a0,exv_l2
         clr.b   hal_intr
         jsr     hal_via
+* Where Minerva will put its system variables: its supervisor stack, raised
+* by bits 5 to 13 of d1, rounded down to 32K (ss/ramt.asm, ss/base.asm). They
+* are at $30000 with two screens.
+        move.l  d6,d0
+        and.l   #$3fe0,d0
+        lsl.l   #8,d0
+        add.l   #i.sp,d0
+        and.w   #$8000,d0
+        move.l  d0,hv_sv(a5)
+* Minerva's first trap reads them before it clears them. At $30000 that is in
+* our old slave block table, $ffffffff pointers that end in an address error;
+* a 128K QL has zeros there. Give Minerva zeros.
+        move.l  d0,a0
+        move.w  #sv.len/4-1,d0
+svclr
+        clr.l   (a0)+
+        dbra    d0,svclr
         move.l  d6,d1
         move.l  ql_magic,a5     what Minerva's reset checks for
         move.l  4,a0            Minerva's reset entry

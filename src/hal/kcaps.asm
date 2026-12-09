@@ -31,10 +31,11 @@ kclr
         dbra    d0,kclr
         sub.l   a4,a4           Minerva's fonts, if it has got that far
         sub.l   a5,a5
-        move.l  sv_chtop,d0
+        move.l  hal_base+hv_sv,a1
+        move.l  sv_chtop(a1),d0
         btst    #0,d0
         bne.s   nofont
-        cmp.l   #sv_base,d0
+        cmp.l   a1,d0
         bcs.s   nofont
         cmp.l   #ql_top,d0
         bcc.s   nofont
