@@ -40,7 +40,7 @@
 * the Mac's 342.
 
         xdef    hal_tabs,hal_scrin,hal_scr
-        xref    hal_kcdraw
+        xref    hal_kcdraw,hal_drdraw
 
         include 'dev7_mql_inc_mac'
         include 'dev7_mql_inc_hal'
@@ -299,9 +299,20 @@ hal_scrin
 hal_scr
         tst.b   hv_kcap(a0)
         beq.s   noks
+        tst.b   hv_ovdr(a0)
+        beq.s   kskc
+        move.l  hv_sv(a0),a1    the drives: again when one starts or stops
+        move.b  sv_mdrun(a1),d0
+        cmp.b   hv_drun(a0),d0
+        beq.s   kskc
+        move.b  d0,hv_drun(a0)
+        st      hv_kdraw(a0)
+kskc
         tst.b   hv_kdraw(a0)    the keycaps diagram is over the screen
         beq.s   ksrts
         clr.b   hv_kdraw(a0)
+        tst.b   hv_ovdr(a0)
+        bne.l   hal_drdraw
         bra.l   hal_kcdraw
 ksrts
         rts

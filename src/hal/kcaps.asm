@@ -8,7 +8,7 @@
 * A dead key's accent is underlined. The characters come from the keyboard
 * layout chosen (layouts.asm), drawn in Minerva's own fonts.
 
-        xdef    hal_kcdraw
+        xdef    hal_kcdraw,kc_str,kc_text,kc_rect,kc_fill,kc_hline
         xref    hal_layout,kc_keys,kc_lbls
 
         include 'dev7_mql_inc_mac'
@@ -207,6 +207,7 @@ lget
         rts
 
 * Draw the characters of the string at a1, length first
+kc_str
 string
         moveq   #0,d2
         move.b  (a1)+,d2
@@ -216,6 +217,7 @@ string
 * d0 -i o- x / after them
 * d1 -i  - y, the top of them
 * d2 -i  - how many
+kc_text
 text
         movem.l d1-d7/a1-a3,-(sp)
         bra.s   tin
@@ -292,6 +294,7 @@ paddr
 * A line of d2 pixels from x d0, y d1, across
 * a6 -ip - the Mac's screen
 * d6-d7 destroyed
+kc_hline
 hline
         movem.l d2/a1,-(sp)
         bsr.s   paddr
@@ -323,6 +326,7 @@ vlin
         rts
 
 * The outline of d2 by d3 pixels from x d0, y d1
+kc_rect
 rect
         bsr.s   hline
         bsr.s   vline
@@ -339,6 +343,7 @@ rect
         rts
 
 * All of d2 by d3 pixels from x d0, y d1
+kc_fill
 fill
         movem.l d1/d3,-(sp)
         bra.s   flin

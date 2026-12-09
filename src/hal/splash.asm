@@ -58,7 +58,7 @@ char
         beq.s   endln
         sub.w   #$20,d0
         mulu    #ch.rows,d0
-        lea     hal_font,a2
+        lea     hal_font+2,a2   past the first character and the count
         add.w   d0,a2           the character's rows
         moveq   #0,d4           the row
 row

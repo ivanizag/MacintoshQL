@@ -141,6 +141,13 @@ hv_ops   ds.b   1       the arrows that are + * / = of the keypad: left 1, right
 hv_kcap  ds.b   1       the keycaps diagram is shown
 hv_kdraw ds.b   1       and has to be drawn again
 hv_kbuf  ds.b   1       a character it shows
+hv_ovdr  ds.b   1       what is shown is the drives (drives.asm), not the keycaps
+hv_dcol  ds.b   1       the column chosen there: 0 the drives, 1 the shelf
+hv_ddrv  ds.b   1       the drive chosen, from 0
+hv_dmsg  ds.b   1       a drive that is running was not changed:
+hv_dmsd  ds.b   1         this one, from 0
+hv_drun  ds.b   1       the drive running when they were drawn
+hv_dbuf  ds.b   48      a row being drawn
 * the Mac's keyboard
 hv_kbst  ds.b   1       0 idle, 1 sending a command, 2 waiting for the answer
 hv_kbcmd ds.b   1       the command sent
@@ -152,6 +159,8 @@ hv_mdblk ds.b   md.drivs the head is between a sector's header and its block
 hv_t2on  ds.b   1       timer 2 is giving gap interrupts
          ds.b   1
 hv_sv    ds.l   1       Minerva's system variables: $28000, $30000 with two screens
+hv_dpl   ds.w   1       the place of the shelf chosen
+hv_dtop  ds.w   1       the first place shown
 hv_end
 
 cm.n     equ    5       the ways hv_cmap maps the colours

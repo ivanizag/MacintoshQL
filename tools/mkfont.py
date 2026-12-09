@@ -4,8 +4,9 @@
     tools/mkfont.py third_party/minerva/tb/f0.asm > src/hal/font.asm
 
 The splash screen (src/hal/splash.asm) is drawn before Minerva runs, so it
-carries its own copy of the QL's characters $20 to $7f: hal_font, 9 bytes a
-character, a row a byte, the 5 pixels of a row in bits 6 to 2 as in the ROM.
+carries its own copy of the QL's characters $20 to $7f: hal_font, laid out as
+a font of Minerva's, the first character and how many less one, then 9 bytes
+a character, a row a byte, the 5 pixels of a row in bits 6 to 2.
 
 Minerva's tb/f0.asm gives its rows with names made of . and O for the bits,
 after two bytes: the first character, $1f, and how many there are less one.
@@ -48,6 +49,7 @@ def main():
     print('        section hal')
     print()
     print('hal_font')
+    print(f'        dc.b    ${FIRST:02x},${LAST - FIRST:02x}')
     for c in range(FIRST, LAST + 1):
         print('        dc.b    ' + ','.join(f'${b:02x}' for b in g[c]) + f'  ${c:02x}')
     print('        ds.w    0')

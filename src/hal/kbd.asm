@@ -35,7 +35,7 @@
 * The QL's key number is 8*(7-row)+bit, for the bit of KEYROW(row).
 
         xdef    hal_kbin,hal_kbsr,hal_kbtk,hal_kbenc,hal_layout
-        xref    lay_tab
+        xref    lay_tab,hal_drkey
 
         include 'dev7_mql_inc_mac'
         include 'dev7_mql_inc_hal'
@@ -56,6 +56,7 @@ mk.opt   equ    $3a               and Option
 mk.space equ    $31             the space bar
 mk.kc    equ    $52             the keypad's 0: the keycaps diagram
 mk.cm    equ    $58             the keypad's 6: the next colour map
+mk.dr    equ    $59             the keypad's 7: the drives (drives.asm)
 mk.ops   equ    $7a             the keypad's + * / =, as given to them here
 
 acr.sout equ    %00011100       shift out under the external clock
@@ -157,10 +158,24 @@ main
         beq.l   kcaps
         cmp.b   #mk.cm,d1
         beq.l   cmap
+        cmp.b   #mk.dr,d1
+        beq.l   drives
         tst.b   d0
         bmi.s   look            releases always count
         tst.b   hv_kcap(a0)
         beq.s   look
+        tst.b   hv_ovdr(a0)
+        beq.s   kcshown
+        cmp.b   #mk.cmd,d1      the drives are shown: keys are theirs
+        bcs.s   drkey
+        cmp.b   #mk.opt,d1
+        bls.s   keyrts
+drkey
+        movem.l d5-d6/a2,-(sp)
+        bsr.l   hal_drkey
+        movem.l (sp)+,d5-d6/a2
+        rts
+kcshown
         cmp.b   #mk.cmd,d1      the diagram is shown: only the modifiers count
         bcs.s   keyrts
         cmp.b   #mk.opt,d1
@@ -265,6 +280,12 @@ arrows
 kcaps
         tst.b   d0
         bmi.s   oprts
+        tst.b   hv_ovdr(a0)
+        beq.s   kcflip
+        clr.b   hv_ovdr(a0)     the drives shown: the keycaps instead
+        st      hv_kdraw(a0)
+        rts
+kcflip
         not.b   hv_kcap(a0)
         beq.s   kcoff
         st      hv_kdraw(a0)
@@ -272,6 +293,27 @@ kcaps
         rts
 kcoff
         move.w  #256,hv_force(a0) the QL's screen all over it again
+        rts
+
+* The keypad's 7 shows the drives, or takes them away
+drives
+        tst.b   d0
+        bmi.s   cmrts
+        tst.b   hv_kcap(a0)
+        beq.s   dron
+        tst.b   hv_ovdr(a0)
+        beq.s   drshow          the keycaps shown: the drives instead
+        clr.b   hv_kcap(a0)
+        clr.b   hv_ovdr(a0)
+        move.w  #256,hv_force(a0) the QL's screen all over it again
+        rts
+dron
+        st      hv_kcap(a0)
+        clr.b   hv_held(a0)     nothing repeats behind it
+drshow
+        st      hv_ovdr(a0)
+        st      hv_kdraw(a0)
+        clr.b   hv_dmsg(a0)
         rts
 
 * The keypad's 6: the next way to make the colours black and white
@@ -292,7 +334,7 @@ queue
         moveq   #0,d2
         move.b  hv_kqn(a0),d2
         cmp.b   #16,d2
-        bcc.s   oprts           full: the key is lost
+        bcc.l   oprts           full: the key is lost
         lea     hv_kq(a0),a1
         add.w   d2,a1
         move.b  d4,(a1)+
@@ -491,7 +533,7 @@ laythis
 
 * The keypad's characters: key code, character
 kpchars
-        dc.b    $41,'.',$4e,'-',$59,'7',$5b,'8',$5c,'9'
+        dc.b    $41,'.',$4e,'-',$5b,'8',$5c,'9'
         dc.b    mk.ops,'+',mk.ops+1,'*',mk.ops+2,'/',mk.ops+3,'='
         dc.b    0
         ds.w    0
@@ -524,8 +566,8 @@ qlkeys
  dc.b   55,no,no,no,48,50,21,no
 * $50   -   - kp0 kp1 kp2 kp3 kp4 kp5    keypad 1 to 5 are F1 to F5, 0 the diagram
  dc.b   no,no,no,57,59,60,56,61
-* $58 kp6 kp7   - kp8 kp9   -   -   -    keypad 6 the colours
- dc.b   no,63,no,8,16,no,no,no
+* $58 kp6 kp7   - kp8 kp9   -   -   -    keypad 6 the colours, 7 the drives
+ dc.b   no,no,no,8,16,no,no,no
 * $60 on: none, the keypad's + * / = among them, at mk.ops
  dcb.b  32,no
 

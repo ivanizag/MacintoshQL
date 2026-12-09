@@ -8,6 +8,7 @@ input dev7_mql_hal_rtc_rel
 input dev7_mql_hal_kbd_rel
 input dev7_mql_hal_layouts_rel
 input dev7_mql_hal_kcaps_rel
+input dev7_mql_hal_drives_rel
 input dev7_mql_hal_splash_rel
 input dev7_mql_hal_font_rel
 input dev7_mql_hal_sound_rel
