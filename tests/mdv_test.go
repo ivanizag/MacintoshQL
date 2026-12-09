@@ -27,7 +27,9 @@ const (
 	mdHeader = 12
 
 	// the microdrives' partition on the disk, as tools/mqlhd.py makes it
-	mpSlot = 344
+	mpSlot   = 344
+	mpHead   = 9  // the blocks of what is where, before the first cartridge
+	mpDrives = 16 // a byte a drive in them: its cartridge's place plus one
 )
 
 // mdvImage is the image of a drive, 1 to 8, as it is in RAM
@@ -55,7 +57,7 @@ func mdvPartition(t *testing.T, disk []byte) int {
 }
 
 // onDisk is what the disk says of a drive, 1 to 8: whether it has a
-// cartridge, and its image
+// cartridge, and its image, from its place on the shelf
 func onDisk(t *testing.T, path string, drive int) (bool, []byte) {
 	t.Helper()
 	disk, err := os.ReadFile(path)
@@ -63,8 +65,15 @@ func onDisk(t *testing.T, path string, drive int) (bool, []byte) {
 		t.Fatal(err)
 	}
 	start := mdvPartition(t, disk) * 512
-	at := start + 512 + (drive-1)*mpSlot*512
-	return disk[start+8+drive-1] != 0, disk[at : at+mdLen]
+	if string(disk[start:start+8]) != "MQLMDV02" {
+		t.Fatalf("the shelf's magic is %q", disk[start:start+8])
+	}
+	place := int(disk[start+mpDrives+drive-1]) - 1
+	if place < 0 {
+		return false, nil
+	}
+	at := start + (mpHead+place*mpSlot)*512
+	return true, disk[at : at+mdLen]
 }
 
 // mqlhd runs tools/mqlhd.py on a disk

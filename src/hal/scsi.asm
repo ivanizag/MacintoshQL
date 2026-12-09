@@ -16,7 +16,7 @@
 * lies on, and FORMAT writes the whole image. Nothing waits in RAM to be
 * saved: a reset or switching off loses nothing written.
 
-        xdef    hal_mdload,hal_mdslot
+        xdef    hal_mdload,hal_mdslot,hal_mdput
 
         include 'dev7_mql_inc_hal'
 
@@ -50,9 +50,8 @@ mp.type1 equ    $4d616369       the partition type, 'MacintoshQL_MDV'
 mp.type2 equ    $6e746f73
 mp.type3 equ    $68514c5f
 mp.type4 equ    $4d445600
-mp.magc1 equ    $4d514c4d       the magic of its first block, 'MQLMDV01'
-mp.magc2 equ    $44563031
-mp.flags equ    8               then a byte a drive, not 0 for a cartridge
+mp.magc1 equ    $4d514c4d       the magic of its first block, 'MQLMDV02'
+mp.magc2 equ    $44563032
 
 * sccmd: the command at hv_cdb to the disk hv_scid, then d2 blocks to or
 * from a1, written if d3 is not 0. Three tries, unless there is nobody there.
@@ -377,61 +376,66 @@ scfnext
         rts
 scffnd
         move.l  8(a1),hv_mdpar(a5)
+        move.l  12(a1),hv_mdsiz(a5)
         moveq   #0,d0
         rts
 
-* The microdrives from the disk, at the start: a cartridge in each drive the
-* partition says has one, read to its place, and the other drives empty.
-* Each image is read in whole blocks, past its end into the next image or
-* the screen tables, which come after; so the drives go in order and the
-* tables are built afterwards.
+* The microdrives from the disk, at the start: what is where, then the
+* cartridge of each drive that has one read to its place, and the other
+* drives empty. A partition with no magic has nothing on it yet: an empty
+* shelf, as many places as fit.
 hal_mdload
         bsr.l   scfind
         bne.l   mdlno
-        move.l  hv_mdpar(a5),d1 the partition's first block
-        moveq   #1,d2
+        move.l  hv_mdpar(a5),d1 the partition's first blocks
+        moveq   #mp.head,d2
         moveq   #0,d3
-        lea     hv_scblk(a5),a1
+        lea     sh_head,a1
         bsr.l   scrw
         bne.l   mdlno
-        lea     hv_scblk(a5),a1
+        lea     sh_head,a1
         cmp.l   #mp.magc1,(a1)
         bne.l   mdlnew
         cmp.l   #mp.magc2,4(a1)
-        bne.l   mdlnew
-        lea     mp.flags(a1),a1
-        lea     hv_mdflg(a5),a0
-        moveq   #md.drivs-1,d0
-mdlflg
-        move.b  (a1)+,(a0)+
-        dbra    d0,mdlflg
-        bra.l   mdlrd
+        beq.l   mdlrd
 mdlnew
-        bsr.l   mdhead          a partition never used: no cartridges
+        lea     sh_head,a1      a shelf never used
+        move.w  #mp.head*512/4-1,d0
+mdlnc
+        clr.l   (a1)+
+        dbra    d0,mdlnc
+        lea     sh_head,a1
+        move.l  #mp.magc1,(a1)
+        move.l  #mp.magc2,4(a1)
+        move.l  hv_mdsiz(a5),d0
+        sub.l   #mp.head,d0
+        divu    #mp.slot,d0
+        cmp.w   #sh.max,d0
+        bls.s   mdlnn
+        move.w  #sh.max,d0
+mdlnn
+        move.w  d0,sh.count(a1)
+        moveq   #mp.head,d2
+        bsr.l   mdhead
 mdlrd
         moveq   #0,d6           drive 1 first
-        lea     md_base,a4
 mdldrv
-        lea     hv_mdflg(a5),a0
-        tst.b   0(a0,d6.w)
-        beq.l   mdlclr
-        bsr.l   mdblk0
-        move.l  #md.blks,d2
-        moveq   #0,d3
-        move.l  a4,a1
-        bsr.l   scrw
-        beq.l   mdlnxt
-        lea     hv_mdflg(a5),a0 it does not read: an empty drive
+        bsr.l   mdimg
+        lea     sh_head+sh.drvs,a0
+        moveq   #0,d1
+        move.b  0(a0,d6.w),d1
+        subq.w  #1,d1
+        bmi.s   mdlclr
+        cmp.w   sh_head+sh.count,d1
+        bcc.s   mdlbad
+        bsr.l   mdread
+        beq.s   mdlnxt
+mdlbad
+        lea     sh_head+sh.drvs,a0 it does not read: an empty drive
         sf      0(a0,d6.w)
 mdlclr
-        move.l  a4,a0
-        move.l  #md.len/2-1,d0
-mdlclp
-        clr.w   (a0)+
-        subq.l  #1,d0
-        bcc.l   mdlclp
+        bsr.l   mdclr
 mdlnxt
-        add.l   #md.len,a4
         addq.w  #1,d6
         cmp.w   #md.drivs,d6
         bcs.l   mdldrv
@@ -443,47 +447,126 @@ mdlnxt
         rts
 mdlno
         st      hv_scid(a5)     no disk: all drives empty, nothing saved
-        lea     hv_mdflg(a5),a0
-        moveq   #md.drivs-1,d0
+        lea     sh_head,a1
+        move.w  #mp.head*512/4-1,d0
 mdlnf
-        sf      (a0)+
+        clr.l   (a1)+
         dbra    d0,mdlnf
         bra.l   mdlrd
 
-* The first block on the disk of the image of drive d6+1, into d1
-mdblk0
-        move.w  d6,d1
-        mulu    #mp.slot,d1
-        add.l   hv_mdpar(a5),d1
-        addq.l  #1,d1
+* The image in RAM of drive d6+1, into a4
+mdimg
+        lea     md_base,a4
+        move.w  d6,d0
+        bra.s   mdimin
+mdimlp
+        add.l   #md.len,a4
+mdimin
+        dbra    d0,mdimlp
         rts
 
-* Write the partition's first block: the magic and which drives have a
-* cartridge
-mdhead
-        lea     hv_scblk(a5),a1
-        move.w  #512/4-1,d0
-mdhclr
-        clr.l   (a1)+
-        dbra    d0,mdhclr
-        lea     hv_scblk(a5),a1
-        move.l  #mp.magc1,(a1)
-        move.l  #mp.magc2,4(a1)
-        lea     mp.flags(a1),a1
-        lea     hv_mdflg(a5),a0
-        moveq   #md.drivs-1,d0
-mdhflg
-        move.b  (a0)+,(a1)+
-        dbra    d0,mdhflg
-        move.l  hv_mdpar(a5),d1
+* Drive d6+1 empty in RAM: its image, a4, all zeroes
+mdclr
+        move.l  a4,a0
+        move.l  #md.len/2-1,d0
+mdclp
+        clr.w   (a0)+
+        subq.l  #1,d0
+        bcc.l   mdclp
+        rts
+
+* The first block on the disk of the cartridge at place d1, into d1
+mdplace
+        mulu    #mp.slot,d1
+        add.l   hv_mdpar(a5),d1
+        add.l   #mp.head,d1
+        rts
+
+* The cartridge at place d1 into the image at a4: all its whole blocks, and
+* of the last only what is the image's, so the next one is left alone
+* d0 -  o- 0 if it was read
+* d1-d3/a1 destroyed
+md.whole equ    md.len/512
+mdread
+        bsr.s   mdplace
+        move.l  d1,-(sp)
+        move.l  #md.whole,d2
+        moveq   #0,d3
+        move.l  a4,a1
+        bsr.l   scrw
+        movem.l (sp)+,d1        (movem leaves the flags alone)
+        bne.s   mdrrts
+        add.l   #md.whole,d1
         moveq   #1,d2
-        moveq   #1,d3
+        moveq   #0,d3
         lea     hv_scblk(a5),a1
+        bsr.l   scrw
+        bne.s   mdrrts
+        lea     hv_scblk(a5),a0
+        move.l  a4,a1
+        add.l   #md.whole*512,a1
+        move.w  #md.len-md.whole*512-1,d1
+mdrlp
+        move.b  (a0)+,(a1)+
+        dbra    d1,mdrlp
+        moveq   #0,d0
+mdrrts
+        rts
+
+* Write the first d2 blocks of what is where to the disk: 1 for the drives,
+* mp.head for all of it
+mdhead
+        move.l  hv_mdpar(a5),d1
+        moveq   #1,d3
+        lea     sh_head,a1
         bra.l   scrw
 
+* The name of the place d1 on the shelf from the image at a4, its medium's:
+* as a place with a cartridge, and to the disk
+* d0-d3/a0-a1 destroyed
+mdname
+        move.w  d1,d0
+        lsl.w   #4,d0           *sh.entry
+        lea     sh_head+sh.names,a1
+        add.w   d0,a1
+        moveq   #sh.nlen-1,d2
+        move.l  a4,a0
+        moveq   #0,d3           the first sector the image has
+mdnfind
+        cmp.w   #$ffff,10(a0)
+        beq.s   mdnfnd
+        lea     md.slot(a0),a0
+        addq.w  #1,d3
+        cmp.w   #255,d3
+        bcs.s   mdnfind
+        lea     blank(pc),a0    none: a cartridge never formatted
+        bra.s   mdncp
+mdnfnd
+        lea     14(a0),a0       its medium name
+mdncp
+        move.b  (a0)+,(a1)+
+        dbra    d2,mdncp
+        st      (a1)
+        lsr.w   #4,d0           the block the name is in
+        lsr.w   #5,d0
+        addq.w  #1,d0
+        move.l  hv_mdpar(a5),d1
+        add.w   d0,d1
+        lsl.w   #8,d0
+        add.w   d0,d0           *512
+        lea     sh_head,a1
+        add.w   d0,a1
+        moveq   #1,d2
+        moveq   #1,d3
+        bra.l   scrw
+
+blank
+        dc.b    '          '
+        ds.w    0
+
 * A sector written to the image of a drive, now to the disk too: the blocks
-* it lies on. After FORMAT, slot -1: the whole image, and the drive marked as
-* having a cartridge.
+* it lies on. After FORMAT, slot -1: the whole image, the cartridge's new
+* name, and for a drive that had none a place of the shelf, if one is free.
 * d0 -i  - the slot
 * d6 -i  - the drive less one
 * a4 -i  - its image
@@ -493,37 +576,134 @@ hal_mdslot
         lea     hal_base,a5
         tst.b   hv_scid(a5)
         bmi.l   mdsrts          no disk to save to
+        lea     sh_head+sh.drvs,a0
+        moveq   #0,d1
+        move.b  0(a0,d6.w),d1
         tst.w   d0
         bmi.l   mdsall
+        subq.w  #1,d1
+        bmi.l   mdsrts          no place for it
         mulu    #md.slot,d0     the slot's first byte
         move.l  d0,d2
         add.l   #md.slot-1,d2   and its last
-        moveq   #9,d1
-        lsr.l   d1,d0           their blocks
-        lsr.l   d1,d2
+        moveq   #9,d4
+        lsr.l   d4,d0           their blocks
+        lsr.l   d4,d2
         sub.l   d0,d2
         addq.l  #1,d2           how many
         bra.l   mdswr
 mdsall
-        lea     hv_mdflg(a5),a0
-        tst.b   0(a0,d6.w)
-        bne.l   mdsimg
-        st      0(a0,d6.w)      a cartridge in this drive from now on
+        subq.w  #1,d1
+        bpl.s   mdsimg
+        bsr.l   mdfree          a cartridge put in an empty drive
+        bmi.l   mdsrts          the shelf is full: it stays in RAM
+        lea     sh_head+sh.drvs,a0
+        move.b  d1,0(a0,d6.w)
+        addq.b  #1,0(a0,d6.w)
+        move.w  d1,-(sp)
+        moveq   #1,d2
         bsr.l   mdhead
+        move.w  (sp)+,d1
 mdsimg
+        move.w  d1,-(sp)
+        bsr.l   mdname
+        move.w  (sp)+,d1
         moveq   #0,d0
         move.l  #md.blks,d2
 mdswr
         move.l  d0,d3
-        moveq   #9,d1
-        lsl.l   d1,d3
+        moveq   #9,d4
+        lsl.l   d4,d3
         lea     0(a4,d3.l),a1   where they are in the image
-        bsr.l   mdblk0
+        bsr.l   mdplace
         add.l   d0,d1
         moveq   #1,d3
         bsr.l   scrw
 mdsrts
         movem.l (sp)+,d0-d7/a0-a6
+        rts
+
+* The first place on the shelf with no cartridge
+* d1 -  o- it, negative and n set if there is none
+mdfree
+        lea     sh_head+sh.names+sh.nlen,a0
+        moveq   #0,d1
+mdflp
+        cmp.w   sh_head+sh.count,d1
+        bcc.s   mdfnone
+        tst.b   (a0)
+        beq.s   mdfgot
+        lea     sh.entry(a0),a0
+        addq.w  #1,d1
+        bra.s   mdflp
+mdfnone
+        moveq   #-1,d1
+        rts
+mdfgot
+        tst.w   d1
+        rts
+
+* Put the cartridge at place d1 into drive d6+1, or with d1 negative take
+* the drive's cartridge out. A cartridge in another drive comes out of that
+* one first. A place with no cartridge gives a blank one, unformatted.
+* d0 -  o- 0, or negative if it could not be read: the drive is left empty
+* all other registers kept
+hal_mdput
+        movem.l d1-d7/a0-a6,-(sp)
+        lea     hal_base,a5
+        lea     sh_head+sh.drvs,a2
+        tst.w   d1
+        bmi.s   mdpout
+        moveq   #md.drivs-1,d5  out of any other drive
+mdpo
+        move.b  0(a2,d5.w),d0
+        subq.b  #1,d0
+        cmp.b   d1,d0
+        bne.s   mdpon
+        sf      0(a2,d5.w)
+        move.w  d6,-(sp)
+        move.w  d5,d6
+        bsr.l   mdimg
+        bsr.l   mdclr
+        move.w  (sp)+,d6
+mdpon
+        dbra    d5,mdpo
+        move.b  d1,0(a2,d6.w)
+        addq.b  #1,0(a2,d6.w)
+        bsr.l   mdimg
+        move.w  d1,d0
+        lsl.w   #4,d0
+        lea     sh_head+sh.names+sh.nlen,a0
+        tst.b   0(a0,d0.w)
+        beq.s   mdpnew
+        move.w  d1,-(sp)
+        bsr.l   mdread
+        movem.w (sp)+,d1        (movem leaves the flags alone)
+        beq.s   mdpsave
+        sf      0(a2,d6.w)      it does not read
+        bsr.l   mdclr
+        moveq   #-1,d7
+        bra.s   mdphead
+mdpnew
+        bsr.l   mdclr           a blank cartridge: the place is taken
+        move.w  d1,-(sp)
+        bsr.l   mdname
+        move.w  (sp)+,d1
+        bra.s   mdpsave
+mdpout
+        sf      0(a2,d6.w)
+        bsr.l   mdimg
+        bsr.l   mdclr
+mdpsave
+        moveq   #0,d7
+mdphead
+        tst.b   hv_scid(a5)
+        bmi.s   mdprts
+        moveq   #1,d2
+        bsr.l   mdhead
+mdprts
+        move.l  d7,d0
+        movem.l (sp)+,d1-d7/a0-a6
         rts
 
         end

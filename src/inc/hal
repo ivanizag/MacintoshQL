@@ -14,7 +14,8 @@ md_base  equ    $22a570 the eight microdrive images, md.len each
 md.len   equ    255*686   255 sectors in the QLay format
 md.drivs equ    8
 md.blks  equ    342       the disk blocks an image takes, the last in part
-mp.slot  equ    344       the blocks of a drive in the partition on the disk
+mp.slot  equ    344       the blocks of a cartridge in the partition on the disk
+mp.head  equ    9         the blocks before the first cartridge: what is where
 cv_tabs  equ    $380000 conversion tables, 64K each:
 cv_m4p0  equ    $380000   mode 4, even Mac lines
 cv_m4p1  equ    $390000   mode 4, odd Mac lines
@@ -22,6 +23,13 @@ cv_m8p0  equ    $3a0000   mode 8, even Mac lines
 cv_m8p1  equ    $3b0000   mode 8, odd Mac lines
 hal_base equ    $3c0000 where the hardware layer runs, up to 64K
 ql_rom   equ    $3d0000 the pristine copy of Minerva, 48K
+sh_head  equ    $3dc000 the first mp.head blocks of the microdrives' partition:
+sh.count equ    8         word: the places on the shelf
+sh.drvs  equ    16        a byte a drive: its cartridge's place plus one, 0 none
+sh.names equ    512       16 bytes a place: its medium name, then a byte, not
+sh.entry equ    16          0 if the place has a cartridge
+sh.nlen  equ    10
+sh.max   equ    255       places on a shelf at most
 ql_shad  equ    $3e0000 shadow of the QL screen, 32K
 hal_stak equ    $3ec000 the hardware layer's own stack, before Minerva runs
 
@@ -91,10 +99,10 @@ hv_qli2  ds.l   1       Minerva's level 2 interrupt entry
 hv_rtc   ds.l   1       the Mac's clock chip at the last second interrupt
 * the SCSI disk
 hv_mdpar ds.l   1       the first block of the microdrives' partition
+hv_mdsiz ds.l   1       and its blocks
 hv_scblk ds.b   512     a block
 hv_cdb   ds.b   10      the command
 hv_scid  ds.b   1       the ID of the disk, negative for none
-hv_mdflg ds.b   md.drivs a cartridge in each drive, on the disk
          ds.b   1
 * the IPC
 hv_iph   ds.b   1       phase: 0 command, 1 parameters, 2 reply

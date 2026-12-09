@@ -2,17 +2,29 @@
 """Make the MacintoshQL disk, a SCSI disk image the Mac Plus starts the QL from.
 
     tools/mqlhd.py new DISK --boot BOOT.BIN --driver HDBOOT.BIN --hal HAL.BIN
-                       [--rom ROM.BIN] [--mdv N=SOURCE ...] [--keyboard NAME]
-                                    a new disk, with cartridges in drives N
+                       [--rom ROM.BIN] [--shelf N] [--mdv N=SOURCE ...]
+                       [--add SOURCE ...] [--keyboard NAME]
+                                    a new disk with a shelf of N cartridges,
+                                    16 if not said: some in drives N, some
+                                    only on the shelf
+    tools/mqlhd.py add DISK SOURCE ...
+                                    cartridges onto the shelf
+    tools/mqlhd.py insert DISK N CARTRIDGE
+                                    a cartridge of the shelf into drive N
+    tools/mqlhd.py eject DISK N     drive N empty, its cartridge on the shelf
     tools/mqlhd.py put DISK N SOURCE
-                                    put a cartridge in drive N of a disk
-    tools/mqlhd.py get DISK N OUT.mdv
-                                    take the cartridge of drive N out, as a
-                                    QLay image
-    tools/mqlhd.py empty DISK N     take the cartridge out of drive N
-    tools/mqlhd.py list DISK        what is in each drive, and the keyboard
+                                    a cartridge onto the shelf and into drive N
+    tools/mqlhd.py get DISK CARTRIDGE OUT.mdv
+                                    a copy of a cartridge, as a QLay image
+    tools/mqlhd.py remove DISK CARTRIDGE
+                                    a cartridge off the shelf, for good
+    tools/mqlhd.py list DISK        the drives, the shelf and the keyboard
     tools/mqlhd.py keyboard DISK NAME
                                     the keyboard layout the keys type
+
+A CARTRIDGE of the shelf is its medium name, or #N for the Nth place on the
+shelf. The keypad's 7 shows the drives and the shelf on the Mac, to change
+what is in the drives there (src/hal/drives.asm).
 
 The keyboard layouts are those of keyboards/: us, uk, es, de and fr, the
 United States, British, Spanish, German and French keyboards of the Plus.
@@ -40,9 +52,14 @@ The disk is what a BlueSCSI takes, for example as HD00_512.hda on its SD card:
                   makes a drive of the MQLBOOT partition
     MQLBOOT       the boot blocks (src/loader), then the hardware layer
                   (src/hal) and Minerva, which they load
-    MacintoshQL_MDV  the eight microdrives: a block that says which drives
-                  have a cartridge ('MQLMDV01', then a byte a drive), then
-                  344 blocks a drive, its QLay image in the first 342
+    MacintoshQL_MDV  the shelf of cartridges and the eight drives:
+                  9 blocks that say what is where, then 344 blocks a
+                  cartridge, its QLay image in the first 342. The first of
+                  the 9: 'MQLMDV02', how many places the shelf has (a word),
+                  6 bytes, then a byte a drive, the place on the shelf of
+                  its cartridge plus one, 0 for none. The other 8: 16 bytes
+                  a place, its medium name in 10 and a byte not 0 if the
+                  place has a cartridge.
 
 The hardware layer reads the cartridges at the start and writes every sector
 the QL writes back to the disk at once (src/hal/scsi.asm).
@@ -59,9 +76,12 @@ DRIVER_BLOCKS = 16
 BOOT_BLOCKS = 512               # the boot partition: 256K
 DRIVES = 8
 SLOT_BLOCKS = 344               # mp.slot in src/inc/hal
-MDV_BLOCKS = 1 + DRIVES * SLOT_BLOCKS
+HEAD_BLOCKS = 9                 # mp.head
+SHELF, SHELF_MAX = 16, 255
 MDV_TYPE = b'MacintoshQL_MDV'
-MDV_MAGIC = b'MQLMDV01'
+MDV_MAGIC = b'MQLMDV02'
+HD_COUNT, HD_DRIVES, HD_NAMES = 8, 16, 512
+NAME_LEN, ENTRY = 10, 16
 
 PAYLEN = 0x96                   # paylen in src/loader/boot.asm
 HS_MAGIC, HS_SIZE, HS_QLROM, HS_QLLEN = 4, 8, 16, 20    # src/inc/hal
@@ -116,13 +136,16 @@ def payload(boot, hal, rom):
     return area + bytes(BOOT_BLOCKS * BLOCK - len(area))
 
 
-def new(disk, boot, driver, hal, rom, cartridges, keyboard='us'):
+def new(disk, boot, driver, hal, rom, cartridges, keyboard='us', shelf=SHELF, extra=()):
     driver += bytes(-len(driver) % BLOCK)
     if len(driver) > DRIVER_BLOCKS * BLOCK:
         sys.exit(f'the boot driver is bigger than {DRIVER_BLOCKS} blocks')
     bstart = FIRST + DRIVER_BLOCKS
     mstart = bstart + BOOT_BLOCKS
-    total = mstart + MDV_BLOCKS
+    if not DRIVES <= shelf <= SHELF_MAX:
+        sys.exit(f'the shelf takes {DRIVES} to {SHELF_MAX} cartridges')
+    mdv_blocks = HEAD_BLOCKS + shelf * SLOT_BLOCKS
+    total = mstart + mdv_blocks
     d = bytearray(BLOCK)
     struct.pack_into('>2sHI', d, 0, b'ER', BLOCK, total)
     # sbDevType, sbDevId, sbData, sbDrvrCount, then ddBlock, ddSize, ddType
@@ -131,7 +154,7 @@ def new(disk, boot, driver, hal, rom, cartridges, keyboard='us'):
     entries = [entry(4, 1, MAP_BLOCKS, b'Apple', b'Apple_partition_map', 0x3),
                entry(4, FIRST, DRIVER_BLOCKS, b'MacintoshQL boot driver', b'Apple_Driver'),
                entry(4, bstart, BOOT_BLOCKS, b'MacintoshQL', b'MQLBOOT'),
-               entry(4, mstart, MDV_BLOCKS, b'Microdrives', MDV_TYPE)]
+               entry(4, mstart, mdv_blocks, b'Microdrives', MDV_TYPE)]
     with open(disk, 'wb') as f:
         f.write(d)
         for e in entries:
@@ -139,12 +162,15 @@ def new(disk, boot, driver, hal, rom, cartridges, keyboard='us'):
         f.write(bytes(BLOCK * (MAP_BLOCKS - len(entries))))
         f.write(driver + bytes(DRIVER_BLOCKS * BLOCK - len(driver)))
         f.write(payload(boot, hal, rom))
-        head = bytearray(BLOCK)
+        head = bytearray(HEAD_BLOCKS * BLOCK)
         head[:8] = MDV_MAGIC
+        struct.pack_into('>H', head, HD_COUNT, shelf)
         f.write(head)
-        f.write(bytes(DRIVES * SLOT_BLOCKS * BLOCK))
-    for n, image in cartridges.items():
+        f.truncate(total * BLOCK)
+    for n, image in sorted(cartridges.items()):
         put(disk, n, image)
+    for image in extra:
+        add(disk, image)
     set_keyboard(disk, keyboard)
 
 
@@ -196,34 +222,127 @@ def drive(n):
     return n - 1
 
 
-def put(disk, n, image):
-    """the image of a cartridge into drive n, or None to empty it"""
+class Shelf:
+    """the microdrives' partition of a disk: the shelf, and what is in each
+    drive"""
+
+    def __init__(self, disk, write=False):
+        self.f = open(disk, 'r+b' if write else 'rb')
+        self.start = mdv_partition(self.f)
+        self.f.seek(self.start * BLOCK)
+        self.head = bytearray(self.f.read(HEAD_BLOCKS * BLOCK))
+        if self.head[:8] != MDV_MAGIC:
+            sys.exit('the microdrives of this disk are of an older MacintoshQL: '
+                     'make the disk again')
+        self.count = struct.unpack_from('>H', self.head, HD_COUNT)[0]
+
+    def close(self):
+        self.f.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        self.close()
+
+    def save(self):
+        self.f.seek(self.start * BLOCK)
+        self.f.write(self.head)
+
+    def drive(self, d):
+        """the place of the cartridge in drive d, from 0, or None"""
+        v = self.head[HD_DRIVES + d]
+        return v - 1 if v else None
+
+    def set_drive(self, d, place):
+        self.head[HD_DRIVES + d] = 0 if place is None else place + 1
+
+    def used(self, place):
+        return self.head[HD_NAMES + place * ENTRY + NAME_LEN] != 0
+
+    def name(self, place):
+        e = HD_NAMES + place * ENTRY
+        return self.head[e:e + NAME_LEN].decode('latin-1').rstrip()
+
+    def set_entry(self, place, image):
+        e = HD_NAMES + place * ENTRY
+        self.head[e:e + ENTRY] = bytes(ENTRY)
+        if image is not None:
+            name = (medium(image) or '').encode('latin-1')[:NAME_LEN]
+            self.head[e:e + NAME_LEN] = name.ljust(NAME_LEN)
+            self.head[e + NAME_LEN] = 1
+
+    def at(self, place):
+        return (self.start + HEAD_BLOCKS + place * SLOT_BLOCKS) * BLOCK
+
+    def image(self, place):
+        self.f.seek(self.at(place))
+        return self.f.read(MDV_LEN)
+
+    def put_image(self, place, image):
+        self.f.seek(self.at(place))
+        self.f.write(image + bytes(SLOT_BLOCKS * BLOCK - MDV_LEN))
+        self.set_entry(place, image)
+
+    def free(self):
+        for p in range(self.count):
+            if not self.used(p):
+                return p
+        sys.exit(f'the shelf is full: its {self.count} places all have a cartridge')
+
+    def find(self, what):
+        """the place of a cartridge, by medium name or #N"""
+        if what.startswith('#') and what[1:].isdigit():
+            p = int(what[1:]) - 1
+            if 0 <= p < self.count and self.used(p):
+                return p
+            sys.exit(f'no cartridge at {what} on the shelf')
+        found = [p for p in range(self.count)
+                 if self.used(p) and self.name(p).lower() == what.lower()]
+        if not found:
+            sys.exit(f'no cartridge {what!r} on the shelf')
+        if len(found) > 1:
+            sys.exit(f'{len(found)} cartridges are {what!r}: say which with '
+                     + ', '.join(f'#{p + 1}' for p in found))
+        return found[0]
+
+
+def add(disk, image):
+    """a cartridge onto the shelf: its place"""
+    with Shelf(disk, True) as sh:
+        p = sh.free()
+        sh.put_image(p, image)
+        sh.save()
+        return p
+
+
+def insert(disk, n, place):
+    """the cartridge at a place of the shelf into drive n, out of any other"""
     d = drive(n)
-    with open(disk, 'r+b') as f:
-        start = mdv_partition(f)
-        f.seek(start * BLOCK)
-        head = bytearray(f.read(BLOCK))
-        if head[:8] != MDV_MAGIC:
-            head = bytearray(BLOCK)
-            head[:8] = MDV_MAGIC
-        head[8 + d] = 0 if image is None else 1
-        f.seek(start * BLOCK)
-        f.write(head)
-        f.seek((start + 1 + d * SLOT_BLOCKS) * BLOCK)
-        f.write((image or bytes(MDV_LEN)) + bytes(SLOT_BLOCKS * BLOCK - MDV_LEN))
+    with Shelf(disk, True) as sh:
+        for e in range(DRIVES):
+            if sh.drive(e) == place:
+                sh.set_drive(e, None)
+        sh.set_drive(d, place)
+        sh.save()
+
+
+def put(disk, n, image):
+    """the image of a cartridge onto the shelf and into drive n, or None to
+    empty the drive"""
+    if image is None:
+        with Shelf(disk, True) as sh:
+            sh.set_drive(drive(n), None)
+            sh.save()
+        return
+    insert(disk, n, add(disk, image))
 
 
 def get(disk, n):
     """the image in drive n, or None"""
-    d = drive(n)
-    with open(disk, 'rb') as f:
-        start = mdv_partition(f)
-        f.seek(start * BLOCK)
-        head = f.read(BLOCK)
-        if head[:8] != MDV_MAGIC or not head[8 + d]:
-            return None
-        f.seek((start + 1 + d * SLOT_BLOCKS) * BLOCK)
-        return f.read(MDV_LEN)
+    with Shelf(disk) as sh:
+        p = sh.drive(drive(n))
+        return None if p is None else sh.image(p)
 
 
 # Cartridges
@@ -415,22 +534,34 @@ def main():
     p.add_argument('--driver', required=True)
     p.add_argument('--hal', required=True)
     p.add_argument('--rom')
+    p.add_argument('--shelf', type=int, default=SHELF)
     p.add_argument('--mdv', action='append', default=[], metavar='N=SOURCE')
+    p.add_argument('--add', action='append', default=[], metavar='SOURCE')
     p.add_argument('--keyboard', default='us', choices=LAYOUTS)
     p = sub.add_parser('keyboard')
     p.add_argument('disk')
     p.add_argument('name', choices=LAYOUTS)
+    p = sub.add_parser('add')
+    p.add_argument('disk')
+    p.add_argument('sources', nargs='+')
+    p = sub.add_parser('insert')
+    p.add_argument('disk')
+    p.add_argument('n', type=int)
+    p.add_argument('cartridge')
+    p = sub.add_parser('eject')
+    p.add_argument('disk')
+    p.add_argument('n', type=int)
     p = sub.add_parser('put')
     p.add_argument('disk')
     p.add_argument('n', type=int)
     p.add_argument('source')
     p = sub.add_parser('get')
     p.add_argument('disk')
-    p.add_argument('n', type=int)
+    p.add_argument('cartridge')
     p.add_argument('out')
-    p = sub.add_parser('empty')
+    p = sub.add_parser('remove')
     p.add_argument('disk')
-    p.add_argument('n', type=int)
+    p.add_argument('cartridge')
     p = sub.add_parser('list')
     p.add_argument('disk')
     a = ap.parse_args()
@@ -443,28 +574,52 @@ def main():
                 sys.exit(f'--mdv {m}: N=SOURCE')
             drive(int(n))
             carts[int(n)] = source(spec)
+        extra = [source(spec) for spec in a.add]
         rd = lambda p: open(p, 'rb').read()
         new(a.disk, rd(a.boot), rd(a.driver), rd(a.hal), rd(a.rom) if a.rom else b'', carts,
-            a.keyboard)
+            a.keyboard, a.shelf, extra)
         names = ', '.join(f'mdv{n}_ {medium(i)}' for n, i in sorted(carts.items())) or 'none'
         print(f'{a.disk}: {"Minerva" if a.rom else "no Minerva"}, keyboard {a.keyboard}, '
-              f'cartridges: {names}')
+              f'shelf of {a.shelf}, {len(carts) + len(extra)} on it; in the drives: {names}')
     elif a.cmd == 'keyboard':
         set_keyboard(a.disk, a.name)
+    elif a.cmd == 'add':
+        for spec in a.sources:
+            image = source(spec)
+            p = add(a.disk, image)
+            print(f'#{p + 1} {medium(image) or "(blank)"}')
+    elif a.cmd == 'insert':
+        with Shelf(a.disk) as sh:
+            p = sh.find(a.cartridge)
+        insert(a.disk, a.n, p)
+    elif a.cmd == 'eject':
+        put(a.disk, a.n, None)
     elif a.cmd == 'put':
         put(a.disk, a.n, source(a.source))
     elif a.cmd == 'get':
-        image = get(a.disk, a.n)
-        if image is None:
-            sys.exit(f'no cartridge in mdv{a.n}_')
+        with Shelf(a.disk) as sh:
+            image = sh.image(sh.find(a.cartridge))
         open(a.out, 'wb').write(image)
-    elif a.cmd == 'empty':
-        put(a.disk, a.n, None)
+    elif a.cmd == 'remove':
+        with Shelf(a.disk, True) as sh:
+            p = sh.find(a.cartridge)
+            for d in range(DRIVES):
+                if sh.drive(d) == p:
+                    sh.set_drive(d, None)
+            sh.set_entry(p, None)
+            sh.save()
     else:
         print('keyboard', keyboard_of(a.disk))
-        for n in range(1, DRIVES + 1):
-            image = get(a.disk, n)
-            print(f'mdv{n}_', medium(image) if image else '-')
+        with Shelf(a.disk) as sh:
+            where = {sh.drive(d): d for d in range(DRIVES) if sh.drive(d) is not None}
+            for d in range(DRIVES):
+                p = sh.drive(d)
+                print(f'mdv{d + 1}_', '-' if p is None else f'{sh.name(p) or "(blank)"} (#{p + 1})')
+            print(f'shelf, {sh.count} places:')
+            for p in range(sh.count):
+                if sh.used(p):
+                    inn = f'  in mdv{where[p] + 1}_' if p in where else ''
+                    print(f'  #{p + 1:<3} {sh.name(p) or "(blank)"}{inn}')
 
 
 if __name__ == '__main__':
