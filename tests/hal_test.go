@@ -37,9 +37,10 @@ const (
 	hsMdpar = 132
 	hsScblk = 136
 	hsScerr = 140
+	hsKbd   = 144
 
 	halMagic   = 0x4d514c48 // 'MQLH'
-	halVersion = 5
+	halVersion = 6
 
 	scrMain = 0x3fa700
 	scrLine = 64

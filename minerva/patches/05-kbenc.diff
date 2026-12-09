@@ -1,0 +1,23 @@
+--- a/ip/kbrd.asm	2026-12-09 20:30:54.653305602 +0100
++++ b/ip/kbrd.asm	2026-12-09 20:30:54.662618542 +0100
+@@ -18,6 +18,8 @@
+ 
+         section ip_kbrd
+ 
++hal_kbenc equ   $3c011c         MacintoshQL: the hardware layer's encoder
++
+ * Main keyboard read routine. Can be called by replacement keyboard code.
+ 
+ * d1 -i  - keyrow data in 6 lsb
+@@ -29,7 +31,10 @@
+         clr.w   sv_arbuf(a6)    get rid of previous auto repeat
+         move.l  sv_chtop(a6),a4 get sysvar extension
+         move.l  sx_kbenc(a4),a3 get encoder address
+-        jsr     (a3)            call encoder via vector table
++* MacintoshQL: the IPC's key is the Mac's key code and modifiers. The hardware
++* layer makes it a character of the keyboard layout chosen, or a QL key and
++* SHIFT, CTRL and ALT for the encoder, which it then calls (src/hal/kbd.asm).
++        jsr     hal_kbenc       call encoder via the hardware layer
+         bra.s   special         special processing return
+         bra.s   kb_inch         put it into the queue
+         rts                     ignore char return

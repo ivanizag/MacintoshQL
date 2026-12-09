@@ -9,7 +9,7 @@
 
         xdef    hal_head
         xref    hal_vecs,hal_via,hal_l1,hal_tabs,hal_ipcrw,hal_scrin,hal_rtc
-        xref    hal_mdsec,hal_mdrd,hal_mdvr,hal_mdwr,hal_mdfmt,hal_mdload
+        xref    hal_mdsec,hal_mdrd,hal_mdvr,hal_mdwr,hal_mdfmt,hal_mdload,hal_kbenc
 
         include 'dev7_mql_inc_mac'
         include 'dev7_mql_inc_hal'
@@ -38,6 +38,7 @@ hal_head
         bra.l   hal_mdvr        hj_mdvr
         bra.l   hal_mdwr        hj_mdwr
         bra.l   hal_mdfmt       hj_mdfmt
+        bra.l   hal_kbenc       hj_kbenc
 
 entry
         move.w  #$2700,sr

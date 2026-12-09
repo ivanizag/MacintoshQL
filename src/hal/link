@@ -6,6 +6,8 @@ input dev7_mql_hal_screen_rel
 input dev7_mql_hal_ipc_rel
 input dev7_mql_hal_rtc_rel
 input dev7_mql_hal_kbd_rel
+input dev7_mql_hal_layouts_rel
+input dev7_mql_hal_kcaps_rel
 input dev7_mql_hal_sound_rel
 input dev7_mql_hal_mdv_rel
 input dev7_mql_hal_scsi_rel

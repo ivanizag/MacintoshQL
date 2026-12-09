@@ -44,7 +44,7 @@ ql.reset equ    ql_top!%00001   memory up to ql_top, quick reset, wait F1-F4
 * The status block, at hal_base+hs_xxxx, for the tests and the debugger.
 * Its layout does not change without changing hs.vers.
 hs.magic equ    $4d514c48       'MQLH'
-hs.vers  equ    5
+hs.vers  equ    6
         offset  0
 hs_entry ds.w   2       bra.l to the entry
 hs_magic ds.l   1       'MQLH'
@@ -68,7 +68,8 @@ hs_scid  ds.l   1       SCSI ID of the disk with the microdrives, -1 for none
 hs_mdpar ds.l   1       the first block of their partition
 hs_scblk ds.l   1       blocks written to the disk
 hs_scerr ds.l   1       SCSI commands that failed three times
-         ds.l   4
+hs_kbd   ds.l   1       the keyboard layout, from 0 as in lay_tab (filled by mqlhd)
+         ds.l   3
 hs_end
 
 * The private variables, at hal_base+hv_xxxx
@@ -118,6 +119,13 @@ hv_kq    ds.b   16      the key queue: a nibble of modifiers, a key byte
 hv_kqn   ds.b   1       bytes in the queue
 hv_held  ds.b   1       the last key is still held
 hv_last  ds.b   1       the Mac key code of the last key down
+hv_kmod  ds.b   1       Mac modifiers held: Command 1, Option 2, Shift 4, Caps Lock 8
+hv_dead  ds.b   1       the dead key typed, 1 to 5, 0 for none
+hv_shtk  ds.b   1       the 50Hz tick at which Shift went down, its low byte
+hv_ops   ds.b   1       the arrows that are + * / = of the keypad: left 1, right 2, up 4, down 8
+hv_kcap  ds.b   1       the keycaps diagram is shown
+hv_kdraw ds.b   1       and has to be drawn again
+hv_kbuf  ds.b   1       a character it shows
 * the Mac's keyboard
 hv_kbst  ds.b   1       0 idle, 1 sending a command, 2 waiting for the answer
 hv_kbcmd ds.b   1       the command sent
@@ -143,7 +151,41 @@ hj_mdrd  equ    $10c      md_sectr, md_read, md_verin, md_write, md_formt
 hj_mdvr  equ    $110
 hj_mdwr  equ    $114
 hj_mdfmt equ    $118
+hj_kbenc equ    $11c    entry ip_kbrd calls instead of the keyboard encoder, a3
 
 * Minerva's display control register, in RAM
 mc_stat  equ    $18063
+
+* What we read of Minerva's system variables
+sv_base  equ    $28000
+sv_caps  equ    sv_base+$88 byte: Caps Lock is on
+sv_chtop equ    sv_base+$7c long: the extension, with...
+sx_f0    equ    $28       the fonts, $1f to $7f
+sx_f1    equ    $2c       and $80 to $bf
+
+* The keyboard layouts (src/hal/layouts.asm, made by tools/mkkeys.py): the
+* name, a length byte and 11; six layers of a character a key code; what each
+* of the dead keys 1 to 5 types alone, and the character the keycaps diagram
+* shows for it, 6 bytes each; (dead key, letter, result) triples, ended by 0
+lay.name equ    0
+lay.tabs equ    12
+lay.keys equ    64      key codes in each layer
+lay.shf  equ    1         plain 0, Shift 1, Caps Lock 2, Option 4
+lay.caps equ    2
+lay.opt  equ    4
+lay.dead equ    12+6*64
+lay.show equ    lay.dead+6
+lay.trip equ    lay.show+6
+
+* The keycaps diagram: each key of kc_keys, until -1, is
+kc_x     equ    0       word: where, in pixels from the top left of the keyboard
+kc_y     equ    2
+kc_w     equ    4       word: its size
+kc_h     equ    6
+kc_code  equ    8       byte: its Mac key code
+kc_show  equ    9       byte: 0 the layout's character, 1 on a name of kc_lbls,
+kc_ch    equ    10        $80 the QL character kc_ch, $ff nothing
+kc.len   equ    12
+kc.wide  equ    494     the keyboard, in pixels
+kc.high  equ    130
         list

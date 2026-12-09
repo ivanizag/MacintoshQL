@@ -30,7 +30,14 @@ tools/mqlhd.py put build/macql.hda 2 blank:Data     # a formatted, empty one
 tools/mqlhd.py put build/macql.hda 3 game.mdv       # a QLay image
 tools/mqlhd.py list build/macql.hda
 tools/mqlhd.py get build/macql.hda 2 backup.mdv
+tools/mqlhd.py keyboard build/macql.hda es          # us, uk, es, de or fr
 ```
+
+The keys type what their keycaps say, on the Plus keyboard of the layout
+chosen: Option types the third character a key has (@ on the Spanish G) and
+is ALT on the others; Command is CTRL. The keypad has the QL's keys: Clear is
+ESC, 1 to 5 are F1 to F5, Enter is ENTER. Its 0 shows a diagram of what each
+key types, and takes it away.
 
 ## Testing
 

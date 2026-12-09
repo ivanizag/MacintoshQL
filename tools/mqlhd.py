@@ -2,7 +2,7 @@
 """Make the MacintoshQL disk, a SCSI disk image the Mac Plus starts the QL from.
 
     tools/mqlhd.py new DISK --boot BOOT.BIN --driver HDBOOT.BIN --hal HAL.BIN
-                       [--rom ROM.BIN] [--mdv N=SOURCE ...]
+                       [--rom ROM.BIN] [--mdv N=SOURCE ...] [--keyboard NAME]
                                     a new disk, with cartridges in drives N
     tools/mqlhd.py put DISK N SOURCE
                                     put a cartridge in drive N of a disk
@@ -10,7 +10,14 @@
                                     take the cartridge of drive N out, as a
                                     QLay image
     tools/mqlhd.py empty DISK N     take the cartridge out of drive N
-    tools/mqlhd.py list DISK        what is in each drive
+    tools/mqlhd.py list DISK        what is in each drive, and the keyboard
+    tools/mqlhd.py keyboard DISK NAME
+                                    the keyboard layout the keys type
+
+The keyboard layouts are those of keyboards/: us, uk, es, de and fr, the
+United States, British, Spanish, German and French keyboards of the Plus.
+The keycaps say what the keys type, and the keypad's 0 shows a diagram of
+them (src/hal/kbd.asm). The layout is a byte of the hardware layer's.
 
 A cartridge, SOURCE, is one of:
 
@@ -58,6 +65,9 @@ MDV_MAGIC = b'MQLMDV01'
 
 PAYLEN = 0x96                   # paylen in src/loader/boot.asm
 HS_MAGIC, HS_SIZE, HS_QLROM, HS_QLLEN = 4, 8, 16, 20    # src/inc/hal
+HS_KBD = 144
+# the layouts in src/hal/layouts.asm, in this order (Makefile)
+LAYOUTS = ('us', 'uk', 'es', 'de', 'fr')
 HAL_MAGIC = b'MQLH'
 
 # the QLay image of a cartridge, as in src/hal/mdv.asm
@@ -106,7 +116,7 @@ def payload(boot, hal, rom):
     return area + bytes(BOOT_BLOCKS * BLOCK - len(area))
 
 
-def new(disk, boot, driver, hal, rom, cartridges):
+def new(disk, boot, driver, hal, rom, cartridges, keyboard='us'):
     driver += bytes(-len(driver) % BLOCK)
     if len(driver) > DRIVER_BLOCKS * BLOCK:
         sys.exit(f'the boot driver is bigger than {DRIVER_BLOCKS} blocks')
@@ -135,6 +145,36 @@ def new(disk, boot, driver, hal, rom, cartridges):
         f.write(bytes(DRIVES * SLOT_BLOCKS * BLOCK))
     for n, image in cartridges.items():
         put(disk, n, image)
+    set_keyboard(disk, keyboard)
+
+
+def hal_offset(f):
+    """where the hardware layer is, in an open disk: after the boot blocks,
+    at the start of the boot partition"""
+    f.seek(0x60)
+    magic, start = struct.unpack('>8sI', f.read(12))
+    if magic != b'MQLBOOT!':
+        sys.exit('not a MacintoshQL disk')
+    at = start * BLOCK + 1024
+    f.seek(at + HS_MAGIC)
+    if f.read(4) != HAL_MAGIC:
+        sys.exit('no hardware layer on the disk')
+    return at
+
+
+def keyboard_of(disk):
+    with open(disk, 'rb') as f:
+        f.seek(hal_offset(f) + HS_KBD)
+        n = struct.unpack('>I', f.read(4))[0]
+    return LAYOUTS[n] if n < len(LAYOUTS) else LAYOUTS[0]
+
+
+def set_keyboard(disk, name):
+    if name not in LAYOUTS:
+        sys.exit(f'the keyboards are {", ".join(LAYOUTS)}')
+    with open(disk, 'r+b') as f:
+        f.seek(hal_offset(f) + HS_KBD)
+        f.write(struct.pack('>I', LAYOUTS.index(name)))
 
 
 def mdv_partition(f):
@@ -347,6 +387,10 @@ def main():
     p.add_argument('--hal', required=True)
     p.add_argument('--rom')
     p.add_argument('--mdv', action='append', default=[], metavar='N=SOURCE')
+    p.add_argument('--keyboard', default='us', choices=LAYOUTS)
+    p = sub.add_parser('keyboard')
+    p.add_argument('disk')
+    p.add_argument('name', choices=LAYOUTS)
     p = sub.add_parser('put')
     p.add_argument('disk')
     p.add_argument('n', type=int)
@@ -371,9 +415,13 @@ def main():
             drive(int(n))
             carts[int(n)] = source(spec)
         rd = lambda p: open(p, 'rb').read()
-        new(a.disk, rd(a.boot), rd(a.driver), rd(a.hal), rd(a.rom) if a.rom else b'', carts)
+        new(a.disk, rd(a.boot), rd(a.driver), rd(a.hal), rd(a.rom) if a.rom else b'', carts,
+            a.keyboard)
         names = ', '.join(f'mdv{n}_ {medium(i)}' for n, i in sorted(carts.items())) or 'none'
-        print(f'{a.disk}: {"Minerva" if a.rom else "no Minerva"}, cartridges: {names}')
+        print(f'{a.disk}: {"Minerva" if a.rom else "no Minerva"}, keyboard {a.keyboard}, '
+              f'cartridges: {names}')
+    elif a.cmd == 'keyboard':
+        set_keyboard(a.disk, a.name)
     elif a.cmd == 'put':
         put(a.disk, a.n, source(a.source))
     elif a.cmd == 'get':
@@ -384,6 +432,7 @@ def main():
     elif a.cmd == 'empty':
         put(a.disk, a.n, None)
     else:
+        print('keyboard', keyboard_of(a.disk))
         for n in range(1, DRIVES + 1):
             image = get(a.disk, n)
             print(f'mdv{n}_', medium(image) if image else '-')

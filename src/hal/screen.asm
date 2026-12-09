@@ -31,6 +31,7 @@
 * the Mac's 342.
 
         xdef    hal_tabs,hal_scrin,hal_scr
+        xref    hal_kcdraw
 
         include 'dev7_mql_inc_mac'
         include 'dev7_mql_inc_hal'
@@ -147,6 +148,15 @@ hal_scrin
 * a0 -ip - hal_base
 * d0-d7/a1-a6 destroyed
 hal_scr
+        tst.b   hv_kcap(a0)
+        beq.s   noks
+        tst.b   hv_kdraw(a0)    the keycaps diagram is over the screen
+        beq.s   ksrts
+        clr.b   hv_kdraw(a0)
+        bra.l   hal_kcdraw
+ksrts
+        rts
+noks
         move.b  mc_stat,d0
         cmp.b   hv_mc(a0),d0
         beq.s   same

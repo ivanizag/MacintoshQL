@@ -19,7 +19,13 @@ $(B)/hdboot/hdboot.bin: tools/qlmake.py $(SRC)
 $(B)/loader/boot.bin: tools/qlmake.py $(SRC)
 	$(QLMAKE) --tree mql=src --link dev7_mql_loader_link --pic --work $(B)/loader --out $@
 
-$(B)/hal/hal.bin: tools/qlmake.py $(SRC)
+# the keyboard layouts, in the order of LAYOUTS in tools/mqlhd.py
+KEYBOARDS = $(foreach k,us uk es de fr,keyboards/$(k).txt)
+
+src/hal/layouts.asm: tools/mkkeys.py $(KEYBOARDS)
+	python3 tools/mkkeys.py $(KEYBOARDS) > $@
+
+$(B)/hal/hal.bin: tools/qlmake.py $(SRC) src/hal/layouts.asm
 	$(QLMAKE) --tree mql=src --link dev7_mql_hal_link --pic --work $(B)/hal --out $@
 
 # Minerva for the Mac: its sources with our patches (minerva/patches)
@@ -40,8 +46,9 @@ $(MQL_ROM): tools/qlmake.py $(PATCHES) $(REPLACED) $(shell find $(MINERVA_SRC) -
 # the MacintoshQL disk, for a BlueSCSI: tools/mqlhd.py
 # MDV = 1=game.zip 2=blank:Data 3=image.mdv ... puts cartridges in the drives
 BOOTFILES = $(B)/loader/boot.bin $(B)/hdboot/hdboot.bin $(B)/hal/hal.bin
+KEYBOARD ?= us
 MQLHD     = python3 tools/mqlhd.py new $@ --boot $(B)/loader/boot.bin \
-            --driver $(B)/hdboot/hdboot.bin --hal $(B)/hal/hal.bin
+            --driver $(B)/hdboot/hdboot.bin --hal $(B)/hal/hal.bin --keyboard $(KEYBOARD)
 
 $(B)/macql.hda: tools/mqlhd.py tools/qdoszip.py $(BOOTFILES) $(MQL_ROM) $(foreach m,$(MDV),$(wildcard $(word 2,$(subst =, ,$(m)))))
 	$(MQLHD) --rom $(MQL_ROM) $(foreach m,$(MDV),--mdv $(m))

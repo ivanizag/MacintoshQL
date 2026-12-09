@@ -108,11 +108,33 @@ the build on QMAC's warning 5F to keep it from happening.
   (Model Number, then Inquiry over and over, Instant after the keypad's
   `$79` prefix), driven by the shift register interrupt, with a watchdog
   that starts over with Model Number. It reports releases too, so we keep
-  the QL's key matrix for `KEYROW`, and queue key presses with their
-  SHIFT/CTRL/ALT nibble for the IPC's read-keyboard command. Mac keys map
-  by their legend; Command → CTRL, Option → ALT, Backspace → CTRL+←,
-  Clear → ESC, keypad 1–5 → F1–F5, Caps Lock (a locking key) toggles the
-  QL's.
+  the QL's key matrix for `KEYROW`, and queue key presses, as the Mac key
+  code and the Mac modifiers held, for the IPC's read-keyboard command.
+  - `KEYROW` is **positional**: each Mac key is the QL key in its place,
+    whatever its keycap says, so games' keys stay where they were.
+  - What a key **types** is what its keycap says, in one of five layouts:
+    the United States, British, Spanish, German and French keyboards of the
+    Plus, chosen on the disk (`mqlhd.py keyboard`). They were taken from
+    each country's System 6 (its `KCHR`, with the `itlk` remapping for the
+    Plus keyboard, kind 11) by [tools/kchr.py](tools/kchr.py) into
+    [keyboards](keyboards), and made into tables by
+    [tools/mkkeys.py](tools/mkkeys.py), mapped to the QL's character set.
+    Shift and Caps Lock work as on the Mac. Option types the layout's
+    third character on the key if it has one (@ on the Spanish G), and is
+    ALT on the others; Command is CTRL. Dead keys put their accent on the
+    next letter. What the QL has no character for is left out.
+  - The keys that aren't characters go to Minerva's own encoder as QL keys:
+    the arrows, TAB, ENTER, space, Backspace → CTRL+←, Clear → ESC, keypad
+    1–5 → F1–F5. Caps Lock, a locking key, toggles the QL's caps on each
+    transition. The keypad's other keys type their characters; its +, *, /
+    and = come from the keyboard as arrows with Shift around them, and an
+    arrow within a tick of Shift going down is taken as one of them.
+  - The keypad's **0 shows a diagram of the keyboard** over the QL's screen,
+    Key Caps style ([src/hal/kcaps.asm](src/hal/kcaps.asm)): what each key
+    types, in Minerva's fonts, with the layers of Shift, Caps Lock and
+    Option as they are held. Characters typed with Option are inverted, dead
+    keys underlined. While it is shown, keys other than the modifiers do
+    nothing; 0 again puts the QL's screen back.
 - **Sound.** QL `BEEP` (pitch, pitch 2, interval, duration, step, wrap,
   randomness, fuzziness) generated as a square wave into the Mac's sound
   buffer (the high bytes of 370 words) at each VBL.
@@ -139,6 +161,7 @@ and `inc/mc` (`mc_stat`). Every file that uses them is listed below:
 | Reset, RAM test | `ss/ramt.asm`, `ss/init.asm` | RAM top clamped to `$228000`, so the reset flags keep their QL meaning (SuperBASIC compares them after F1/F2 and resets when they differ); the random seed from our clock. `ss/init.asm`'s ZX8302 writes land in RAM, harmlessly |
 | Level-2 interrupt | `ss/int2.asm` | Pending interrupts read from our byte, not `pc_intr` (plain RAM, which Minerva's clearing writes would fill). Our VIA Timer 1 handler raises the frame bit and goes on into `ss_int2` with the processor's frame |
 | IPC | `ip/int.asm` | `ip_rdwr` jumps to our IPC emulation, which talks the 8049's bit protocol, so every caller (`MT.IPCOM` included) gets what a real IPC answers. Keys are queued on our side and read by Minerva's own `ip_kbrd` |
+| Keyboard | `ip/kbrd.asm` | `ip_kbrd` calls our encoder, which makes a key a character of the layout, or a QL key for the encoder installed (`sx_kbenc`), which it then calls |
 | Serial | `ss/iser.asm`, `od/ser.asm`, `mt/baud.asm` | SCC |
 | Microdrives | `md/read.asm`, `md/write.asm`, `md/formt.asm` | Replaced whole (`minerva/replace`): jumps to our tape primitives, see below. The gap interrupt is cleared in our byte (`ss/int2.asm`) |
 | Network | `nd/phys.asm`, `od/net.asm` | Removed |
@@ -279,7 +302,8 @@ Bus contention will not be modelled.
 3. ✅ Minerva boots to the F1/F2 screen: the IPC emulated at its bit
    protocol, the frame interrupt, the clock from the RTC chip, the screen
    converted with a dithered table per mode and line parity.
-4. ✅ Keyboard → SuperBASIC; KEYROW, RTC, BEEP.
+4. ✅ Keyboard → SuperBASIC; KEYROW, RTC, BEEP. Then the keyboard layouts
+   of five countries, and the keycaps diagram.
 5. ✅ Microdrive images in RAM, written through to the SCSI disk; the QL
    starts from SCSI with no floppy; cartridges made on the PC.
 6. Serial, mouse, protection of the ROM area, real software.
@@ -296,3 +320,8 @@ Bus contention will not be modelled.
   Hardware*.
 - cpm68kmac: <https://github.com/ivanizag/cpm68kmac>, the boot path and the
   izmac test patterns.
+- The keyboard layouts: Apple's System 6 for each country, from the
+  archive.org items `all-mac-os-system-6-disk-images` (US 6.0.7, British
+  and Spanish 6.0.5) and `apple-mac-os-6-italiano-raccolta-di-mrgass`
+  (German 6.0.5, French 6.0.4). Only what we took from them is here, in
+  [keyboards](keyboards).
