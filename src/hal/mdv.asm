@@ -25,9 +25,11 @@
 * replace (Minerva's md/read.asm, md/write.asm and md/formt.asm). The head of
 * each drive is a slot number, and whether it is between that slot's header
 * and its block. The drive is the one running, sv_mdrun; the gap interrupts
-* come from VIA timer 2 (via.asm), a sector every 2ms.
+* come from VIA timer 2 (via.asm), a sector every 2ms. What is written goes
+* to the SCSI disk at once (scsi.asm).
 
         xdef    hal_mdsec,hal_mdrd,hal_mdvr,hal_mdwr,hal_mdfmt
+        xref    hal_mdslot
 
         include 'dev7_mql_inc_hal'
 
@@ -288,7 +290,11 @@ wrlp
         move.b  (a1)+,d4
         add.w   d4,d3
         dbra    d0,wrlp
-        bra.l   putcs
+        bsr.l   putcs
+        move.l  a2,d0           and to the disk: the slot
+        sub.l   a4,d0
+        divu    #md.slot,d0
+        bra.l   hal_mdslot
 wrrts
         rts
 
@@ -393,6 +399,8 @@ fmdcs
         addq.w  #1,d7
         cmp.w   #mf.secs,d7
         bcs.l   fmslot
+        moveq   #-1,d0          the whole tape to the disk
+        bsr.l   hal_mdslot
         moveq   #0,d0
         move.l  #mf.secs,d1     all good
         move.l  #mf.secs,d2

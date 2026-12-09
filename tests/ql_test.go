@@ -48,7 +48,7 @@ const (
 // converted a band at a time, in eight vertical blankings
 func bootQL(t *testing.T) *izmac.Mac {
 	t.Helper()
-	m := bootDiskette(t, bootDisk)
+	m := bootFrom(t, diskCopy(t, bootDisk))
 	if m.PeekLong(halBase+hsQllen) == 0 {
 		t.Fatal("the diskette has no Minerva")
 	}

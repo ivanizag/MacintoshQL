@@ -53,19 +53,28 @@ its QL use (the 128K mode).
 
 ## Components
 
-### Loader
-Boot blocks with version byte `$44`, as in
-[cpm68kmac](https://github.com/ivanizag/cpm68kmac). The ROM runs them
-before mounting anything. On a 4MB Plus it loads them at `$200000` (half of
-MemTop), with its stack just below. They read what follows them on the disk,
-through `.Sony` (or later the SCSI boot driver of an `Apple_Driver`
-partition), to the stage at `$210000`. Then they mask interrupts and jump to
-the first word read, the hardware layer's entry. They never return to the Mac
-ROM. The hardware layer copies itself to `$3C0000`, where it runs, and later
-puts Minerva at `$0`. [tools/mkdisk.py](tools/mkdisk.py) makes the diskette.
+### The disk and the loader
+MacintoshQL starts from a SCSI disk, with no floppy: the usual setup is a
+BlueSCSI with the disk image on its SD card.
+[tools/mqlhd.py](tools/mqlhd.py) makes the image, as
+[cpm68kmac](https://github.com/ivanizag/cpm68kmac) does its bootable disks:
 
-A 4MB Plus spends about 27 seconds (machine time) testing its RAM before it
-reads the boot blocks.
+| Where | What |
+|---|---|
+| block 0 | driver descriptor map; `MQLBOOT!`, then the boot partition's first block and size, at `$60` |
+| 1–63 | Apple partition map |
+| `Apple_Driver` | [src/hdboot](src/hdboot/hdboot.asm), cpm68kmac's boot driver in QMAC: the ROM loads and calls it, and it makes a read-only drive of the boot partition |
+| `MQLBOOT` | our boot blocks, then the hardware layer and Minerva |
+| `MacintoshQL_MDV` | the eight microdrives: a block saying which drives have a cartridge, then 344 blocks a drive |
+
+The boot blocks have version byte `$44`, so the ROM runs them before
+mounting anything. On a 4MB Plus it loads them at `$200000` (half of MemTop),
+with its stack just below. They read what follows them, through the driver
+the ROM booted with, to the stage at `$210000`. Then they mask interrupts and
+jump to the first word read, the hardware layer's entry. They never return to
+the Mac ROM. The hardware layer copies itself to `$3C0000`, where it runs,
+and later puts Minerva at `$0`. From there on the SCSI disk is ours, through
+our own 5380 driver.
 
 ### Our hardware layer
 Code of our own, resident at the top of RAM, in QMAC like Minerva
@@ -114,8 +123,11 @@ the build on QMAC's warning 5F to keep it from happening.
   `$18003` are write-only registers, and Minerva's writes to them would land
   on the clock.
 - **Serial.** SER1/SER2 on the SCC's modem and printer ports.
-- **SCSI.** A polled NCR 5380 driver, for saving microdrive images and,
-  later, a WIN device.
+- **SCSI.** A polled NCR 5380 driver ([src/hal/scsi.asm](src/hal/scsi.asm)):
+  arbitration and selection, the command, status and messages by hand, and
+  the data through the pseudo DMA addresses, blind within a block once the
+  chip asks for it, as Apple's SCSI Manager does on the Plus. READ(10) and
+  WRITE(10), three tries, a bus reset if a target stops answering.
 - **Later:** the mouse.
 
 ### Minerva patches
@@ -158,9 +170,21 @@ All eight drives have a place; a drive whose tape has no sectors is a drive
 with no cartridge. FORMAT writes a whole tape at once: sector 0 (the map),
 then 253 down to 1, and one empty slot for the splice.
 
-Images load at boot from the diskette (`MDV="1=a.mdv 2=b.mdv" ./dmake`, up to
-four fit). For now, changes are lost at reset. Next they are written back to
-a SCSI disk through our 5380 driver.
+The images live in the disk's `MacintoshQL_MDV` partition. The hardware
+layer finds it at the start (the first disk, ID 0 to 6, with one in its
+partition map) and reads the drives that have a cartridge into their places.
+Then it writes through: each sector Minerva writes goes to the disk at once,
+the two or three blocks it lies on, a few milliseconds; FORMAT writes the
+whole image and marks the drive as having a cartridge. Nothing waits in RAM,
+so a reset or switching off loses nothing.
+
+On the PC, `mqlhd.py put DISK N SOURCE` puts a cartridge in drive N: a QLay
+`.mdv`, a zip made on QDOS (its files on a new cartridge, with the QDOS
+headers that executables need), a directory of files, or `blank:NAME`.
+Without a `boot` file and with only one program, it adds a `boot` that
+starts it, so it runs at F1/F2 like a cartridge in mdv1 of a real QL.
+`get` takes a cartridge out as a `.mdv`, and `list` shows the drives.
+`MDV="1=game.zip 2=blank:Data" ./dmake` builds the disk with them.
 
 ## Building
 
@@ -212,7 +236,7 @@ timings it gives are optimistic. Keep margins.
    - Keyboard: `PutKey` sequences checked against the matrix image and the
      key queue.
    - RTC mailbox: with `-starttime`.
-   - SCSI: blocks written and read back against an image.
+   - SCSI: what the QL writes, read back from the disk image file.
    - Sound buffer contents.
 2. **Minerva boots.** F1/F2 screen, then SuperBASIC. Checks on the system
    variables and on the QL screen memory, read as text with Minerva's own
@@ -237,8 +261,8 @@ Bus contention will not be modelled.
   variables at `$28000`, programs that write the screen directly (caught by
   the background scan), and programs that write `$18063` directly.
 - **Doesn't work:** direct IPC or microdrive hardware access (copy
-  protection, some loaders), and real QL floppies (MFM, which the Plus's
-  GCR drive can't read).
+  protection, some loaders), and floppies: the Plus's GCR drive can't read
+  the QL's MFM disks, and MacintoshQL doesn't use the floppy drive at all.
 - **Risky:**
   - Null-pointer writes, harmless on a QL, land in our in-RAM ROM. The
     vector page is checked every frame and restored from the pristine copy.
@@ -256,7 +280,8 @@ Bus contention will not be modelled.
    protocol, the frame interrupt, the clock from the RTC chip, the screen
    converted with a dithered table per mode and line parity.
 4. ✅ Keyboard → SuperBASIC; KEYROW, RTC, BEEP.
-5. Microdrive images in RAM; then saving to SCSI.
+5. ✅ Microdrive images in RAM, written through to the SCSI disk; the QL
+   starts from SCSI with no floppy; cartridges made on the PC.
 6. Serial, mouse, protection of the ROM area, real software.
 
 ## Sources

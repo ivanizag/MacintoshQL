@@ -13,6 +13,8 @@ ql_top   equ    $228000 top of the QL's RAM, given to Minerva at reset
 md_base  equ    $22a570 the eight microdrive images, md.len each
 md.len   equ    255*686   255 sectors in the QLay format
 md.drivs equ    8
+md.blks  equ    342       the disk blocks an image takes, the last in part
+mp.slot  equ    344       the blocks of a drive in the partition on the disk
 cv_tabs  equ    $380000 conversion tables, 64K each:
 cv_m4p0  equ    $380000   mode 4, even Mac lines
 cv_m4p1  equ    $390000   mode 4, odd Mac lines
@@ -24,9 +26,9 @@ ql_shad  equ    $3e0000 shadow of the QL screen, 32K
 hal_stak equ    $3ec000 the hardware layer's own stack, before Minerva runs
 
 * On a 4MB Plus the ROM loads the boot blocks at $200000, half of MemTop, with
-* its stack right under them: the stage goes above them. What is loaded there
-* reaches up to $2d8000 at most, a whole diskette; the microdrive images in it
-* are moved up to their places, the last first.
+* its stack right under them: the stage goes above them. What is loaded there,
+* the hardware layer and Minerva, is moved to its place before the microdrive
+* images are read over it.
 stage    equ    $210000 where the boot blocks load what follows them
 
 * The QL screen goes in the middle of the Mac's, 43 lines from the top
@@ -42,14 +44,14 @@ ql.reset equ    ql_top!%00001   memory up to ql_top, quick reset, wait F1-F4
 * The status block, at hal_base+hs_xxxx, for the tests and the debugger.
 * Its layout does not change without changing hs.vers.
 hs.magic equ    $4d514c48       'MQLH'
-hs.vers  equ    4
+hs.vers  equ    5
         offset  0
 hs_entry ds.w   2       bra.l to the entry
 hs_magic ds.l   1       'MQLH'
-hs_size  ds.l   1       bytes of the hardware layer, as loaded (filled by mkdisk)
+hs_size  ds.l   1       bytes of the hardware layer, as loaded (filled by mqlhd)
 hs_vers  ds.l   1       layout of this block
-hs_qlrom ds.l   1       where Minerva is in what was loaded (filled by mkdisk)
-hs_qllen ds.l   1       and its length, 0 for none (filled by mkdisk)
+hs_qlrom ds.l   1       where Minerva is in what was loaded (filled by mqlhd)
+hs_qllen ds.l   1       and its length, 0 for none (filled by mqlhd)
 hs_tick  ds.l   1       50Hz ticks, from VIA timer 1
 hs_vbl   ds.l   1       vertical blankings
 hs_secs  ds.l   1       one second interrupts
@@ -62,8 +64,11 @@ hs_ipcn  ds.l   1       IPC commands received
 hs_lines ds.l   1       QL screen lines converted
 hs_keys  ds.l   1       key transitions from the keyboard
 hs_gaps  ds.l   1       microdrive gap interrupts given to Minerva
-hs_mdv   ds.l   md.drivs where the image of each drive is in what was loaded,
-*                       0 for none (filled by mkdisk)
+hs_scid  ds.l   1       SCSI ID of the disk with the microdrives, -1 for none
+hs_mdpar ds.l   1       the first block of their partition
+hs_scblk ds.l   1       blocks written to the disk
+hs_scerr ds.l   1       SCSI commands that failed three times
+         ds.l   4
 hs_end
 
 * The private variables, at hal_base+hv_xxxx
@@ -76,6 +81,13 @@ hv_force ds.w   1       lines left to convert whether they changed or not
 hv_stage ds.l   1       where the boot blocks loaded us
 hv_qli2  ds.l   1       Minerva's level 2 interrupt entry
 hv_rtc   ds.l   1       the Mac's clock chip at the last second interrupt
+* the SCSI disk
+hv_mdpar ds.l   1       the first block of the microdrives' partition
+hv_scblk ds.b   512     a block
+hv_cdb   ds.b   10      the command
+hv_scid  ds.b   1       the ID of the disk, negative for none
+hv_mdflg ds.b   md.drivs a cartridge in each drive, on the disk
+         ds.b   1
 * the IPC
 hv_iph   ds.b   1       phase: 0 command, 1 parameters, 2 reply
 hv_ibits ds.b   1       bits of the command or the parameters received

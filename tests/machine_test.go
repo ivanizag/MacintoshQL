@@ -1,8 +1,8 @@
 package tests
 
 /*
-The machine the tests run on: izmac, a Macintosh Plus with 4MB, started from
-the MacintoshQL boot diskette that ./dmake builds.
+The machine the tests run on: izmac, a Macintosh Plus with 4MB and no floppy,
+started from the MacintoshQL SCSI disk that ./dmake builds.
 
 The Plus ROM is Apple's and is not part of this project. It is taken from
 MACPLUS_ROM if set, or from the cache, $XDG_CACHE_HOME/macql/macplus.rom
@@ -30,10 +30,10 @@ const (
 		"mac_rom_archive_-_as_of_8-19-2011.zip/4D1F8172%20-%20MacPlus%20v3.ROM"
 	romSHA256 = "dd908e2b65772a6b1f0c859c24e9a0d3dcde17b1c6a24f4abd8955846d7895e7"
 
-	// bootDisk is the diskette ./dmake makes, from the tests directory
-	bootDisk = "../build/macql.dsk"
+	// bootDisk is the disk ./dmake makes, from the tests directory
+	bootDisk = "../build/macql.hda"
 	// halDisk has the hardware layer alone
-	halDisk = "../build/halonly.dsk"
+	halDisk = "../build/halonly.hda"
 )
 
 var (
@@ -81,12 +81,9 @@ func romIsGood(path string) bool {
 	return hex.EncodeToString(sum[:]) == romSHA256
 }
 
-/*
-newMac makes a Plus with 4MB and the diskette in its internal drive, a copy
-of it so that nothing a test does reaches the build. The run is repeatable:
-the clock starts at the same time every time.
-*/
-func newMac(t *testing.T, disk string) *izmac.Mac {
+// diskCopy copies a disk image to the test's own directory, so that nothing
+// a test does reaches the build
+func diskCopy(t *testing.T, disk string) string {
 	t.Helper()
 	data, err := os.ReadFile(disk)
 	if err != nil {
@@ -96,15 +93,28 @@ func newMac(t *testing.T, disk string) *izmac.Mac {
 	if err := os.WriteFile(copyOf, data, 0o644); err != nil {
 		t.Fatal(err)
 	}
+	return copyOf
+}
 
+/*
+macOn makes a Plus with the disk image itself on its SCSI bus: what the QL
+writes goes into the file. The run is repeatable: the clock starts at the
+same time every time.
+*/
+func macOn(t *testing.T, disk string) *izmac.Mac {
+	t.Helper()
 	config := izmac.NewConfiguration()
 	config.RomFile = macPlusRom(t)
 	config.RamSizeKb = 4096
-	config.Diskettes = []string{copyOf}
+	config.DiskFiles = []string{disk}
 	config.PramFile = filepath.Join(t.TempDir(), "pram.bin")
 	config.Printer = izmac.PrinterNone
 	config.Clipboard = false
 	config.Messages = io.Discard
+	if os.Getenv("MQL_TRACE") != "" {
+		config.Messages = os.Stderr
+	}
+	config.Trace = os.Getenv("MQL_TRACE")
 	config.StartTime = time.Date(1984, 1, 12, 10, 0, 0, 0, time.UTC)
 	if err := config.Validate(); err != nil {
 		t.Fatal(err)

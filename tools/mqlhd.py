@@ -1,0 +1,393 @@
+#!/usr/bin/env python3
+"""Make the MacintoshQL disk, a SCSI disk image the Mac Plus starts the QL from.
+
+    tools/mqlhd.py new DISK --boot BOOT.BIN --driver HDBOOT.BIN --hal HAL.BIN
+                       [--rom ROM.BIN] [--mdv N=SOURCE ...]
+                                    a new disk, with cartridges in drives N
+    tools/mqlhd.py put DISK N SOURCE
+                                    put a cartridge in drive N of a disk
+    tools/mqlhd.py get DISK N OUT.mdv
+                                    take the cartridge of drive N out, as a
+                                    QLay image
+    tools/mqlhd.py empty DISK N     take the cartridge out of drive N
+    tools/mqlhd.py list DISK        what is in each drive
+
+A cartridge, SOURCE, is one of:
+
+    IMAGE.mdv     a QLay microdrive image, 255 sectors of 686 bytes
+    ARCHIVE.zip   the files of a zip made on QDOS, with the QDOS headers
+                  executables need, on a new cartridge named after the zip;
+                  with no boot file and only one executable, a boot that
+                  starts it, EXEC_W
+    DIRECTORY     the files of a directory, the same: the ones with the
+                  Q-emulator header "]!QDOS File Header" keep their type and
+                  data space
+    blank:NAME    a formatted cartridge with nothing on it
+
+The disk is what a BlueSCSI takes, for example as HD00_512.hda on its SD card:
+
+    block 0       the driver descriptor map, with 'MQLBOOT!', the first block
+                  and the size of the MQLBOOT partition at $60
+    1-63          the Apple partition map
+    Apple_Driver  src/hdboot: the driver the Mac ROM loads from the disk, which
+                  makes a drive of the MQLBOOT partition
+    MQLBOOT       the boot blocks (src/loader), then the hardware layer
+                  (src/hal) and Minerva, which they load
+    MacintoshQL_MDV  the eight microdrives: a block that says which drives
+                  have a cartridge ('MQLMDV01', then a byte a drive), then
+                  344 blocks a drive, its QLay image in the first 342
+
+The hardware layer reads the cartridges at the start and writes every sector
+the QL writes back to the disk at once (src/hal/scsi.asm).
+"""
+import argparse, os, random, struct, sys, zipfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import qdoszip
+
+BLOCK = 512
+MAP_BLOCKS = 63
+FIRST = 1 + MAP_BLOCKS
+DRIVER_BLOCKS = 16
+BOOT_BLOCKS = 512               # the boot partition: 256K
+DRIVES = 8
+SLOT_BLOCKS = 344               # mp.slot in src/inc/hal
+MDV_BLOCKS = 1 + DRIVES * SLOT_BLOCKS
+MDV_TYPE = b'MacintoshQL_MDV'
+MDV_MAGIC = b'MQLMDV01'
+
+PAYLEN = 0x96                   # paylen in src/loader/boot.asm
+HS_MAGIC, HS_SIZE, HS_QLROM, HS_QLLEN = 4, 8, 16, 20    # src/inc/hal
+HAL_MAGIC = b'MQLH'
+
+# the QLay image of a cartridge, as in src/hal/mdv.asm
+SLOTS = 255
+SLOT = 686
+MDV_LEN = SLOTS * SLOT
+SECTORS = 254                   # sectors 0 to 253, on slots 0 to 253
+DIR_SECTOR = 245
+MAP_FREE, MAP_MAP, MAP_NONE = 0xfd00, 0xf800, 0xff00
+HDR = 64                        # a QDOS file header
+NAME_MAX = 36
+
+
+# The disk
+
+def entry(count, start, nblk, name, ptype, status=0x37):
+    e = bytearray(BLOCK)
+    e[0:2] = b'PM'
+    struct.pack_into('>III', e, 4, count, start, nblk)
+    e[16:16 + len(name)] = name
+    e[48:48 + len(ptype)] = ptype
+    struct.pack_into('>III', e, 80, 0, nblk, status)
+    return e
+
+
+def payload(boot, hal, rom):
+    """the boot partition: the boot blocks with the length of what follows
+    them, the hardware layer with its length and Minerva's in its status
+    block, then Minerva"""
+    boot, hal = bytearray(boot), bytearray(hal)
+    if len(boot) > 1024:
+        sys.exit(f'the boot blocks are {len(boot)} bytes, more than 1K')
+    if hal[HS_MAGIC:HS_MAGIC + 4] != HAL_MAGIC:
+        sys.exit('the hardware layer has no status block')
+    hal += bytes(-len(hal) % 4)
+    struct.pack_into('>I', hal, HS_SIZE, len(hal))
+    if rom:
+        struct.pack_into('>II', hal, HS_QLROM, len(hal), len(rom))
+    body = bytes(hal) + rom
+    body += bytes(-len(body) % BLOCK)
+    boot += bytes(1024 - len(boot))
+    struct.pack_into('>I', boot, PAYLEN, len(body))
+    area = bytes(boot) + body
+    if len(area) > BOOT_BLOCKS * BLOCK:
+        sys.exit(f'{len(area)} bytes do not fit the boot partition')
+    return area + bytes(BOOT_BLOCKS * BLOCK - len(area))
+
+
+def new(disk, boot, driver, hal, rom, cartridges):
+    driver += bytes(-len(driver) % BLOCK)
+    if len(driver) > DRIVER_BLOCKS * BLOCK:
+        sys.exit(f'the boot driver is bigger than {DRIVER_BLOCKS} blocks')
+    bstart = FIRST + DRIVER_BLOCKS
+    mstart = bstart + BOOT_BLOCKS
+    total = mstart + MDV_BLOCKS
+    d = bytearray(BLOCK)
+    struct.pack_into('>2sHI', d, 0, b'ER', BLOCK, total)
+    # sbDevType, sbDevId, sbData, sbDrvrCount, then ddBlock, ddSize, ddType
+    struct.pack_into('>HHIHIHH', d, 8, 1, 1, 0, 1, FIRST, len(driver) // BLOCK, 1)
+    struct.pack_into('>8sII', d, 0x60, b'MQLBOOT!', bstart, BOOT_BLOCKS)
+    entries = [entry(4, 1, MAP_BLOCKS, b'Apple', b'Apple_partition_map', 0x3),
+               entry(4, FIRST, DRIVER_BLOCKS, b'MacintoshQL boot driver', b'Apple_Driver'),
+               entry(4, bstart, BOOT_BLOCKS, b'MacintoshQL', b'MQLBOOT'),
+               entry(4, mstart, MDV_BLOCKS, b'Microdrives', MDV_TYPE)]
+    with open(disk, 'wb') as f:
+        f.write(d)
+        for e in entries:
+            f.write(e)
+        f.write(bytes(BLOCK * (MAP_BLOCKS - len(entries))))
+        f.write(driver + bytes(DRIVER_BLOCKS * BLOCK - len(driver)))
+        f.write(payload(boot, hal, rom))
+        head = bytearray(BLOCK)
+        head[:8] = MDV_MAGIC
+        f.write(head)
+        f.write(bytes(DRIVES * SLOT_BLOCKS * BLOCK))
+    for n, image in cartridges.items():
+        put(disk, n, image)
+
+
+def mdv_partition(f):
+    """the first block of the microdrives' partition of an open disk"""
+    f.seek(BLOCK)
+    b = f.read(BLOCK)
+    count = struct.unpack('>I', b[4:8])[0] if b[:2] == b'PM' else 0
+    for i in range(1, count + 1):
+        f.seek(i * BLOCK)
+        b = f.read(BLOCK)
+        if b[:2] == b'PM' and b[48:80].split(b'\0')[0] == MDV_TYPE:
+            return struct.unpack('>I', b[8:12])[0]
+    sys.exit('no MacintoshQL_MDV partition on the disk')
+
+
+def drive(n):
+    if not 1 <= n <= DRIVES:
+        sys.exit(f'the drives are 1 to {DRIVES}')
+    return n - 1
+
+
+def put(disk, n, image):
+    """the image of a cartridge into drive n, or None to empty it"""
+    d = drive(n)
+    with open(disk, 'r+b') as f:
+        start = mdv_partition(f)
+        f.seek(start * BLOCK)
+        head = bytearray(f.read(BLOCK))
+        if head[:8] != MDV_MAGIC:
+            head = bytearray(BLOCK)
+            head[:8] = MDV_MAGIC
+        head[8 + d] = 0 if image is None else 1
+        f.seek(start * BLOCK)
+        f.write(head)
+        f.seek((start + 1 + d * SLOT_BLOCKS) * BLOCK)
+        f.write((image or bytes(MDV_LEN)) + bytes(SLOT_BLOCKS * BLOCK - MDV_LEN))
+
+
+def get(disk, n):
+    """the image in drive n, or None"""
+    d = drive(n)
+    with open(disk, 'rb') as f:
+        start = mdv_partition(f)
+        f.seek(start * BLOCK)
+        head = f.read(BLOCK)
+        if head[:8] != MDV_MAGIC or not head[8 + d]:
+            return None
+        f.seek((start + 1 + d * SLOT_BLOCKS) * BLOCK)
+        return f.read(MDV_LEN)
+
+
+# Cartridges
+
+def checksum(data):
+    return struct.pack('<H', (0x0f0f + sum(data)) & 0xffff)
+
+
+def slot_of(sector):
+    """the slot of a sector, as FORMAT lays them: 0 first, then 253 down"""
+    return 0 if sector == 0 else SECTORS - sector
+
+
+def medium(image):
+    """the name of the medium of a QLay image, or None if it has no sectors"""
+    for s in range(SLOTS):
+        b = image[s * SLOT:(s + 1) * SLOT]
+        if b[10:12] == b'\xff\xff':
+            return b[14:24].decode('latin-1').rstrip()
+    return None
+
+
+def qdos_name(name):
+    """a host name as a QDOS one: no extension dot, no directories"""
+    name = name.replace('/', '_').replace('\\', '_').replace('.', '_')
+    if not name or len(name) > NAME_MAX:
+        sys.exit(f'{name!r}: a QDOS file name is 1 to {NAME_MAX} characters')
+    return name
+
+
+def header(name, length, ftype=0, datas=0, xtra=0):
+    """a QDOS file header, its length counting the header itself"""
+    h = bytearray(HDR)
+    raw = name.encode('latin-1')
+    struct.pack_into('>IBBII', h, 0, length, 0, ftype, datas, xtra)
+    struct.pack_into('>H', h, 14, len(raw))
+    h[16:16 + len(raw)] = raw
+    return bytes(h)
+
+
+def cartridge(name, files):
+    """a QLay image of a cartridge called name with files, each (name, data,
+    type, data space), as FORMAT would leave it and then SAVE and SBYTES
+    fill it: the map in sector 0, the directory in sector 245 on"""
+    blocks = {}                         # sector: (file, block, data)
+    free = [s for s in range(SECTORS - 1, 0, -1) if s != DIR_SECTOR]
+    contents = [b'']                    # the directory, file 0, comes later
+    for fname, data, ftype, datas in files:
+        fname = qdos_name(fname)
+        contents.append(header(fname, HDR + len(data), ftype, datas) + data)
+    directory = bytearray(header('', HDR * len(contents)))
+    for c in contents[1:]:
+        directory += c[:HDR]
+    contents[0] = bytes(directory)
+    for number, body in enumerate(contents):
+        for block in range(max(1, -(-len(body) // BLOCK))):
+            if number == 0 and block == 0:
+                sector = DIR_SECTOR
+            elif not free:
+                sys.exit(f'{name}: the files do not fit a cartridge')
+            else:
+                sector = free.pop(0)
+            chunk = body[block * BLOCK:(block + 1) * BLOCK]
+            blocks[sector] = (number, block, chunk + bytes(BLOCK - len(chunk)))
+    cmap = bytearray(BLOCK)
+    last = DIR_SECTOR
+    for s in range(SECTORS + 1):
+        if s == 0:
+            word = MAP_MAP
+        elif s == SECTORS:
+            word = MAP_NONE
+        elif s in blocks:
+            word = blocks[s][0] << 8 | blocks[s][1]
+            last = s if s != DIR_SECTOR else last
+        else:
+            word = MAP_FREE
+        struct.pack_into('>H', cmap, 2 * s, word)
+    struct.pack_into('>H', cmap, 2 * SECTORS + 2, 2 * last)
+    blocks[0] = (0xf8, 0, bytes(cmap))
+    label = name.encode('latin-1')[:10].ljust(10)
+    rand = bytes([random.randrange(256), random.randrange(256)])
+    image = bytearray(MDV_LEN)
+    for s in range(SECTORS):
+        f, b, data = blocks.get(s, (0xfd, 0, bytes(BLOCK)))
+        hdr = bytes([0xff, s]) + label + rand
+        blk = bytes([f, b])
+        part = (bytes(10) + b'\xff\xff' + hdr + checksum(hdr) +
+                bytes(10) + b'\xff\xff' + blk + checksum(blk) +
+                bytes(6) + b'\xff\xff' + data + checksum(data))
+        at = slot_of(s) * SLOT
+        image[at:at + len(part)] = part
+    return bytes(image)
+
+
+def with_boot(name, files):
+    """a boot that starts the program, if there is no boot and one program"""
+    names = [qdos_name(f[0]) for f in files]
+    if 'boot' in (n.lower() for n in names):
+        return files
+    programs = [n for n, f in zip(names, files) if f[2] == 1]
+    if len(programs) != 1:
+        print(f'{name}: no boot file; mdv1_ will not start anything by itself')
+        return files
+    print(f'{name}: no boot file, made one that starts {programs[0]}')
+    boot = f'100 EXEC_W mdv1_{programs[0]}\n'.encode('latin-1')
+    return files + [('boot', boot, 0, 0)]
+
+
+def zip_files(path):
+    files = []
+    with zipfile.ZipFile(path) as z:
+        for info in z.infolist():
+            if info.is_dir():
+                continue
+            h = qdoszip.qdos_header(info)
+            ftype = h[5] if h else 0
+            datas = struct.unpack('>I', h[6:10])[0] if h else 0
+            files.append((info.filename, z.read(info), ftype, datas))
+    return files
+
+
+def dir_files(path):
+    files = []
+    for n in sorted(os.listdir(path)):
+        p = os.path.join(path, n)
+        if not os.path.isfile(p):
+            continue
+        data = open(p, 'rb').read()
+        ftype = datas = 0
+        if data[:18] == b']!QDOS File Header':
+            ftype = data[21]
+            datas = struct.unpack('>I', data[22:26])[0]
+            data = data[2 * data[19]:] if data[19] else data[30:]
+        files.append((n, data, ftype, datas))
+    return files
+
+
+def source(spec):
+    """the image of a cartridge from what the command line says"""
+    if spec.startswith('blank:'):
+        return cartridge(spec[6:], [])
+    if os.path.isdir(spec):
+        name = os.path.basename(os.path.normpath(spec))
+        return cartridge(name, with_boot(name, dir_files(spec)))
+    if spec.lower().endswith('.zip'):
+        name = os.path.splitext(os.path.basename(spec))[0]
+        return cartridge(name, with_boot(name, zip_files(spec)))
+    data = open(spec, 'rb').read()
+    if len(data) != MDV_LEN:
+        sys.exit(f'{spec}: {len(data)} bytes, not a QLay image of {MDV_LEN}')
+    return data
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    p = sub.add_parser('new')
+    p.add_argument('disk')
+    p.add_argument('--boot', required=True)
+    p.add_argument('--driver', required=True)
+    p.add_argument('--hal', required=True)
+    p.add_argument('--rom')
+    p.add_argument('--mdv', action='append', default=[], metavar='N=SOURCE')
+    p = sub.add_parser('put')
+    p.add_argument('disk')
+    p.add_argument('n', type=int)
+    p.add_argument('source')
+    p = sub.add_parser('get')
+    p.add_argument('disk')
+    p.add_argument('n', type=int)
+    p.add_argument('out')
+    p = sub.add_parser('empty')
+    p.add_argument('disk')
+    p.add_argument('n', type=int)
+    p = sub.add_parser('list')
+    p.add_argument('disk')
+    a = ap.parse_args()
+
+    if a.cmd == 'new':
+        carts = {}
+        for m in a.mdv:
+            n, _, spec = m.partition('=')
+            if not n.isdigit():
+                sys.exit(f'--mdv {m}: N=SOURCE')
+            drive(int(n))
+            carts[int(n)] = source(spec)
+        rd = lambda p: open(p, 'rb').read()
+        new(a.disk, rd(a.boot), rd(a.driver), rd(a.hal), rd(a.rom) if a.rom else b'', carts)
+        names = ', '.join(f'mdv{n}_ {medium(i)}' for n, i in sorted(carts.items())) or 'none'
+        print(f'{a.disk}: {"Minerva" if a.rom else "no Minerva"}, cartridges: {names}')
+    elif a.cmd == 'put':
+        put(a.disk, a.n, source(a.source))
+    elif a.cmd == 'get':
+        image = get(a.disk, a.n)
+        if image is None:
+            sys.exit(f'no cartridge in mdv{a.n}_')
+        open(a.out, 'wb').write(image)
+    elif a.cmd == 'empty':
+        put(a.disk, a.n, None)
+    else:
+        for n in range(1, DRIVES + 1):
+            image = get(a.disk, n)
+            print(f'mdv{n}_', medium(image) if image else '-')
+
+
+if __name__ == '__main__':
+    main()

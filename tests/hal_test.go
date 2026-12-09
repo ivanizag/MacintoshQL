@@ -1,7 +1,7 @@
 package tests
 
 /*
-The hardware layer running alone, started from a diskette without Minerva: it takes
+The hardware layer running alone, started from a disk without Minerva: it takes
 the machine over, keeps the 50Hz tick, counts the vertical blankings and the
 one second interrupts, and frames the screen. What it does is read from its
 status block, src/inc/hal.
@@ -33,9 +33,13 @@ const (
 	hsIpcn  = 112
 	hsLines = 116
 	hsKeys  = 120
+	hsScid  = 128
+	hsMdpar = 132
+	hsScblk = 136
+	hsScerr = 140
 
 	halMagic   = 0x4d514c48 // 'MQLH'
-	halVersion = 4
+	halVersion = 5
 
 	scrMain = 0x3fa700
 	scrLine = 64
@@ -48,17 +52,18 @@ const (
 	cyclesPerField = 370 * 352
 )
 
-// bootHal starts the diskette without Minerva and runs until the hardware
+// bootHal starts the disk without Minerva and runs until the hardware
 // layer is up
 func bootHal(t *testing.T) *izmac.Mac {
 	t.Helper()
-	return bootDiskette(t, halDisk)
+	return bootFrom(t, diskCopy(t, halDisk))
 }
 
-// bootDiskette starts a diskette and runs until the hardware layer is up
-func bootDiskette(t *testing.T, disk string) *izmac.Mac {
+// bootFrom starts the Mac on a disk image, the file itself, and runs until
+// the hardware layer is up
+func bootFrom(t *testing.T, disk string) *izmac.Mac {
 	t.Helper()
-	m := newMac(t, disk)
+	m := macOn(t, disk)
 	// the ROM tests the 4MB before it reads the boot blocks, about 27
 	// seconds of the machine's time
 	for frame := 0; frame < 3000; frame++ {

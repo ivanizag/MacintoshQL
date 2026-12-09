@@ -5,14 +5,17 @@ MINERVA_SRC = third_party/minerva
 MINERVA_VER = 1.98j4
 B           = build
 
-all: minerva $(B)/macql.dsk $(B)/halonly.dsk
+all: minerva $(B)/macql.hda $(B)/halonly.hda
 
 MQL_ROM = $(B)/mqlrom/mqlrom.bin
 
 QLMAKE = python3 tools/qlmake.py
 SRC    = $(shell find src -type f)
 
-# our own code: the boot blocks and the hardware layer
+# our own code: the boot driver, the boot blocks and the hardware layer
+$(B)/hdboot/hdboot.bin: tools/qlmake.py $(SRC)
+	$(QLMAKE) --tree mql=src --link dev7_mql_hdboot_link --pic --work $(B)/hdboot --out $@
+
 $(B)/loader/boot.bin: tools/qlmake.py $(SRC)
 	$(QLMAKE) --tree mql=src --link dev7_mql_loader_link --pic --work $(B)/loader --out $@
 
@@ -34,14 +37,18 @@ $(MQL_ROM): tools/qlmake.py $(PATCHES) $(REPLACED) $(shell find $(MINERVA_SRC) -
 	$(QLMAKE) --tree m=$(B)/mqlrom/src --link dev7_m_rom_link \
 	    --param english --pad 0xc000 --work $(B)/mqlrom/work --out $@
 
-# the boot diskette
-# MDV = 1=path/to/image.mdv 2=... puts microdrive images on it
-$(B)/macql.dsk: tools/mkdisk.py $(B)/loader/boot.bin $(B)/hal/hal.bin $(MQL_ROM) $(foreach m,$(MDV),$(word 2,$(subst =, ,$(m))))
-	python3 tools/mkdisk.py $(foreach m,$(MDV),--mdv $(m)) $(B)/loader/boot.bin $(B)/hal/hal.bin $(MQL_ROM) $@
+# the MacintoshQL disk, for a BlueSCSI: tools/mqlhd.py
+# MDV = 1=game.zip 2=blank:Data 3=image.mdv ... puts cartridges in the drives
+BOOTFILES = $(B)/loader/boot.bin $(B)/hdboot/hdboot.bin $(B)/hal/hal.bin
+MQLHD     = python3 tools/mqlhd.py new $@ --boot $(B)/loader/boot.bin \
+            --driver $(B)/hdboot/hdboot.bin --hal $(B)/hal/hal.bin
 
-# the diskette with the hardware layer alone, no QL
-$(B)/halonly.dsk: tools/mkdisk.py $(B)/loader/boot.bin $(B)/hal/hal.bin
-	python3 tools/mkdisk.py $(B)/loader/boot.bin $(B)/hal/hal.bin $@
+$(B)/macql.hda: tools/mqlhd.py tools/qdoszip.py $(BOOTFILES) $(MQL_ROM) $(foreach m,$(MDV),$(wildcard $(word 2,$(subst =, ,$(m)))))
+	$(MQLHD) --rom $(MQL_ROM) $(foreach m,$(MDV),--mdv $(m))
+
+# the disk with the hardware layer alone, no QL
+$(B)/halonly.hda: tools/mqlhd.py $(BOOTFILES)
+	$(MQLHD)
 
 # Minerva as released, rebuilt from its sources
 minerva: $(B)/minerva/Minerva_$(MINERVA_VER).bin

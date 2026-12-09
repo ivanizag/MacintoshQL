@@ -6,7 +6,7 @@
 * follows the boot blocks to the stage, and we jump to it with the
 * interrupts masked. From there on the Mac ROM is not used.
 *
-* paylen is filled in by tools/mkdisk.py. The code is position independent:
+* paylen is filled in by tools/mqlhd.py. The code is position independent:
 * the ROM decides where the boot blocks go.
 
         include 'dev7_mql_inc_hal'
