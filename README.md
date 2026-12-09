@@ -59,3 +59,9 @@ first time.
 Minerva is GPL v2 (`third_party/minerva`, a submodule). QMAC and QLINK,
 which build it, are downloaded into the build container and are not part of
 this repository.
+
+## Licence
+
+MacintoshQL is free software under the GNU General Public License, version 2
+([LICENSE](LICENSE)), the licence of Minerva, which it changes and carries
+inside its disk.
