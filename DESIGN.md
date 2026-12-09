@@ -97,6 +97,15 @@ the build on QMAC's warning 5F to keep it from happening.
   `move.w (a0)+,d0 / move.b (a1,d0.w),(a2)+`, about 26 cycles a word. The
   colours become 2×2 dither levels: in mode 4 black, red 25%, green 50%,
   white; in mode 8 the level is 2G+R+B.
+  The keypad's 6 cycles through that and four maps with no dither, each of
+  the two greys black or white: red and green in mode 4; in mode 8 level 1
+  (blue, red) and level 2 (magenta, green), level 3 always white. A map's
+  table serves even and odd lines alike, so it is built, when the screen
+  in that mode first shows it, in the place of the odd lines' dither table,
+  which is built again when the greys come back. Memory has no room for
+  all of them: the microdrive images reach up to the tables. Mode 8 builds
+  16 green rows and copies the rest (the flash bits don't change a grey),
+  so its tables come at once; a mode 4 table holds the VBL about 0.2 s.
   The QL's 256 lines sit **centred**, 1:1, with 43 blank lines above and
   below (room for a status line later). With no MMU, writes can't be
   trapped. Changes are found two ways: the patched Minerva screen driver
@@ -125,7 +134,7 @@ the build on QMAC's warning 5F to keep it from happening.
     next letter. What the QL has no character for is left out.
   - The keys that aren't characters go to Minerva's own encoder as QL keys:
     the arrows, TAB, ENTER, space, Backspace → CTRL+←, Clear → ESC, keypad
-    1–5 → F1–F5. Caps Lock, a locking key, toggles the QL's caps on each
+    1–5 → F1–F5 (the keypad's 6 is the colour map). Caps Lock, a locking key, toggles the QL's caps on each
     transition. The keypad's other keys type their characters; its +, *, /
     and = come from the keyboard as arrows with Shift around them, and an
     arrow within a tick of Shift going down is taken as one of them.

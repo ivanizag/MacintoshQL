@@ -30,6 +30,7 @@
 * The keypad's +, *, / and = come from the keyboard as the arrows with Shift
 * around them: an arrow within a tick of Shift going down is one of those.
 * The keypad's 0 shows the keycaps diagram, and takes it away (kcaps.asm).
+* The keypad's 6 changes how the colours are made black and white (screen.asm).
 *
 * The QL's key number is 8*(7-row)+bit, for the bit of KEYROW(row).
 
@@ -54,6 +55,7 @@ mk.caps  equ    $39               Caps Lock
 mk.opt   equ    $3a               and Option
 mk.space equ    $31             the space bar
 mk.kc    equ    $52             the keypad's 0: the keycaps diagram
+mk.cm    equ    $58             the keypad's 6: the next colour map
 mk.ops   equ    $7a             the keypad's + * / =, as given to them here
 
 acr.sout equ    %00011100       shift out under the external clock
@@ -149,10 +151,12 @@ key
         add.b   #$40,d1         a key of the keypad
 main
         clr.b   hv_kbpre(a0)
-        bsr.s   kmods
+        bsr.l   kmods
         bsr.l   kpops
         cmp.b   #mk.kc,d1
         beq.l   kcaps
+        cmp.b   #mk.cm,d1
+        beq.l   cmap
         tst.b   d0
         bmi.s   look            releases always count
         tst.b   hv_kcap(a0)
@@ -268,6 +272,17 @@ kcaps
         rts
 kcoff
         move.w  #256,hv_force(a0) the QL's screen all over it again
+        rts
+
+* The keypad's 6: the next way to make the colours black and white
+cmap
+        tst.b   d0
+        bmi.s   cmrts
+        addq.b  #1,hv_cmap(a0)
+        cmp.b   #cm.n,hv_cmap(a0)
+        bcs.s   cmrts
+        clr.b   hv_cmap(a0)
+cmrts
         rts
 
 * Queue key code d1, with the Mac's modifiers held
@@ -476,7 +491,7 @@ laythis
 
 * The keypad's characters: key code, character
 kpchars
-        dc.b    $41,'.',$4e,'-',$58,'6',$59,'7',$5b,'8',$5c,'9'
+        dc.b    $41,'.',$4e,'-',$59,'7',$5b,'8',$5c,'9'
         dc.b    mk.ops,'+',mk.ops+1,'*',mk.ops+2,'/',mk.ops+3,'='
         dc.b    0
         ds.w    0
@@ -509,8 +524,8 @@ qlkeys
  dc.b   55,no,no,no,48,50,21,no
 * $50   -   - kp0 kp1 kp2 kp3 kp4 kp5    keypad 1 to 5 are F1 to F5, 0 the diagram
  dc.b   no,no,no,57,59,60,56,61
-* $58 kp6 kp7   - kp8 kp9   -   -   -
- dc.b   10,63,no,8,16,no,no,no
+* $58 kp6 kp7   - kp8 kp9   -   -   -    keypad 6 the colours
+ dc.b   no,63,no,8,16,no,no,no
 * $60 on: none, the keypad's + * / = among them, at mk.ops
  dcb.b  32,no
 

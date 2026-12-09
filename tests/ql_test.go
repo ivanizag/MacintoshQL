@@ -136,13 +136,26 @@ func qlLevel(m *izmac.Mac, screen uint32, mode8 bool, x, row int) int {
 	return 2*g + r + b
 }
 
-func TestTheQLScreenIsOnTheMacs(t *testing.T) {
-	m := bootQL(t)
-	defer func() {
-		if t.Failed() {
-			saveScreen(t, m)
+// mapLit is lit for map n, 1 to 4, of keypad 6: no dither, grey level 1
+// lit when bit 0 of n-1 is set, level 2 when bit 1 is, 3 and 4 always
+func mapLit(n int) func(level, x, y int) bool {
+	return func(level, x, y int) bool {
+		switch level {
+		case 0:
+			return false
+		case 1:
+			return (n-1)&1 != 0
+		case 2:
+			return (n-1)&2 != 0
 		}
-	}()
+		return true
+	}
+}
+
+// checkScreen says whether the QL's lines from 0 to rows are on the Mac's
+// screen as shown says
+func checkScreen(t *testing.T, m *izmac.Mac, rows int, shown func(level, x, y int) bool) {
+	t.Helper()
 	mc := m.Peek(mcStat)
 	screen := uint32(qlScreen0)
 	if mc&0x80 != 0 {
@@ -150,12 +163,12 @@ func TestTheQLScreenIsOnTheMacs(t *testing.T) {
 	}
 	mode8 := mc&0x08 != 0
 	wrong := 0
-	for row := 0; row < qlRows; row++ {
+	for row := 0; row < rows; row++ {
 		y := qlYtop + row
 		for x := 0; x < 512; x++ {
 			b := m.Peek(scrMain + uint32(y*scrLine+x/8))
 			black := (b>>(7-x%8))&1 == 1
-			if want := !lit(qlLevel(m, screen, mode8, x, row), x, y); black != want {
+			if want := !shown(qlLevel(m, screen, mode8, x, row), x, y); black != want {
 				if wrong < 5 {
 					t.Errorf("QL line %v, pixel %v: black is %v", row, x, black)
 				}
@@ -165,6 +178,21 @@ func TestTheQLScreenIsOnTheMacs(t *testing.T) {
 	}
 	if wrong > 0 {
 		t.Errorf("%v pixels wrong", wrong)
+	}
+}
+
+func TestTheQLScreenIsOnTheMacs(t *testing.T) {
+	m := bootQL(t)
+	defer func() {
+		if t.Failed() {
+			saveScreen(t, m)
+		}
+	}()
+	checkScreen(t, m, qlRows, lit)
+	mc := m.Peek(mcStat)
+	screen := uint32(qlScreen0)
+	if mc&0x80 != 0 {
+		screen = qlScreen1
 	}
 	// and there is something on the screen to see
 	lines := 0
@@ -191,4 +219,44 @@ func saveScreen(t *testing.T, m *izmac.Mac) {
 	defer f.Close()
 	png.Encode(f, m.Screenshot())
 	t.Logf("the screen is in %v", path)
+}
+
+// Keypad 6 goes through the ways to make the colours black and white: the
+// dithered greys, then the two greys each black or white, and round again.
+// The top of the QL's screen, where SuperBASIC writes nothing, has every
+// pattern of pixels, in mode 4 and in mode 8.
+func TestKeypad6MapsTheColours(t *testing.T) {
+	m := bootBasic(t)
+	defer func() {
+		if t.Failed() {
+			saveScreen(t, m)
+		}
+	}()
+	const rows = 128
+	pattern := make([]byte, rows*qlLine)
+	for i := range pattern {
+		pattern[i] = byte(i*7 + i/256*13) // all 65536 words over the lines
+	}
+	for _, mc := range []byte{0x00, 0x08} {
+		m.LoadAt(mcStat, []byte{mc})
+		m.LoadAt(qlScreen0, pattern)
+		for n := 0; n <= 5; n++ {
+			if n > 0 {
+				ticks := m.PeekLong(halBase + hsTick)
+				key(t, m, "Keypad6")
+				m.RunFrames(100)
+				t.Logf("mode %v, map %v: %v ticks in 100 frames", 4+mc/2, n%5, m.PeekLong(halBase+hsTick)-ticks)
+			} else {
+				m.RunFrames(20)
+			}
+			if n%5 == 0 {
+				checkScreen(t, m, rows, lit)
+			} else {
+				checkScreen(t, m, rows, mapLit(n))
+			}
+			if t.Failed() {
+				t.Fatalf("mode %v, map %v", 4+mc/2, n%5)
+			}
+		}
+	}
 }

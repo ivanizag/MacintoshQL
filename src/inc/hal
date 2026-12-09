@@ -81,6 +81,11 @@ hv_frac  ds.b   1       which of the five timer 1 periods comes next
 hv_mc    ds.b   1       the display control register as last converted
 hv_line  ds.w   1       the next QL screen line to look at
 hv_force ds.w   1       lines left to convert whether they changed or not
+hv_cmap  ds.b   1       how colours are made black and white: 0 dithered greys, or
+*                         1 to 4, n-1 having bit 0 for red and bit 1 for green lit
+hv_cmsh  ds.b   1       the one the screen was last converted with
+hv_m4t   ds.b   1       what the second mode 4 table holds: 0 the odd lines' greys,
+hv_m8t   ds.b   1       or the map, 1 to 4; and the second mode 8 table
 hv_stage ds.l   1       where the boot blocks loaded us
 hv_qli2  ds.l   1       Minerva's level 2 interrupt entry
 hv_rtc   ds.l   1       the Mac's clock chip at the last second interrupt
@@ -140,6 +145,8 @@ hv_t2on  ds.b   1       timer 2 is giving gap interrupts
          ds.b   1
 hv_sv    ds.l   1       Minerva's system variables: $28000, $30000 with two screens
 hv_end
+
+cm.n     equ    5       the ways hv_cmap maps the colours
 
 * What Minerva uses of ours, at fixed addresses
 hj_clock equ    $f8     long: the QL's clock, seconds from 1961

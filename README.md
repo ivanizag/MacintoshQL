@@ -37,7 +37,9 @@ The keys type what their keycaps say, on the Plus keyboard of the layout
 chosen: Option types the third character a key has (@ on the Spanish G) and
 is ALT on the others; Command is CTRL. The keypad has the QL's keys: Clear is
 ESC, 1 to 5 are F1 to F5, Enter is ENTER. Its 0 shows a diagram of what each
-key types, and takes it away.
+key types, and takes it away. Its 6 changes how the QL's colours
+become black and white: dithered greys, or with no dither each of the two
+greys black or white (red and green in mode 4), and round again.
 
 ## Testing
 

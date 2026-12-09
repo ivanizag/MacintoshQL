@@ -138,6 +138,9 @@ func TestTheKeypadHasTheQLsKeys(t *testing.T) {
 		k([]byte{0xd4}, "Shift", "Up"), // a real Shift is held longer
 		k([]byte{0x1b}, "Clear"),       // ESC
 		k([]byte{0xe8}, "Keypad1"),     // F1
+		k([]byte{0xf8}, "Keypad5"),     // F5
+		k(nil, "Keypad6"),              // the colours, not a key for the QL
+		k([]byte{'7'}, "Keypad7"),
 	})
 }
 

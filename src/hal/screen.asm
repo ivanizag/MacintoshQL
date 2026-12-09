@@ -25,6 +25,15 @@
 * the word, sign extended, reaches all of it: the byte for the word w is at
 * w^$8000 from the start.
 *
+* Keypad 6 changes how the colours become black and white (hv_cmap): the
+* dithered greys above, or no dither, each of the two greys black or white,
+* red and green in mode 4, and in mode 8 level 1 (blue, red) and level 2
+* (magenta, green); level 3 (cyan, yellow) is white. Without dither the even
+* and odd lines are the same, so a map has one table of a mode, built when
+* the screen first shows it in the second table's place: the odd lines'
+* greys are built again when the greys come back. A table takes a while to
+* build, so only that of the mode on the screen is built.
+*
 * At each vertical blanking a band of lines is compared with a shadow of the
 * QL's screen, and those that changed are converted. A change of mode or of
 * screen converts every line again. The QL's 256 lines go in the middle of
@@ -54,7 +63,34 @@ hal_tabs
         bsr.s   mode4
         lea     cv_m8p0,a1
         bsr.s   mode8even
-        bra.s   mode8odd
+        bra.l   mode8odd
+
+* Build the second table of a mode for a map
+* d0 -i  - the display control register: the mode
+* d1 -i  - the map, 0 to 4, as hv_cmap
+* d0-d7/a0-a6 destroyed
+cvbuild
+        btst    #mc..m256,d0
+        bne.s   cb8
+        lea     cv_m4p1,a1
+        move.b  #$55,d5         the odd lines' greys
+        moveq   #0,d6
+        subq.b  #1,d1
+        bcs.s   mode4
+        moveq   #0,d5           a map: green lit?
+        btst    #1,d1
+        beq.s   cb4r
+        st      d5
+cb4r
+        btst    #0,d1           red lit?
+        beq.s   mode4
+        st      d6
+        bra.s   mode4
+cb8
+        lea     cv_m8p1,a1
+        subq.b  #1,d1
+        bcs.l   mode8odd
+        bra.l   mode8map
 
 * Mode 4: the byte is (R & (G|mr)) | (G & mg), for green mask mg in d5 and
 * red mask mr in d6, into the table at a1
@@ -79,11 +115,34 @@ m4r
         dbra    d7,m4g
         rts
 
+* In mode 8 the flash bits of the green byte, $55, don't change a pixel's
+* grey: the row of a green byte with any of them set is that of the byte
+* without them, made already, (d3&$55) rows back. It is copied.
+* d3 -i  - the green byte
+* a1 -i o- the row of the table, then the next if it was copied
+* d0 -  o- 0 and z if the row is still to be made
+* d1 destroyed
+m8dup
+        moveq   #$55,d0
+        and.b   d3,d0
+        beq.s   dupno
+        lsl.w   #8,d0
+        neg.w   d0              back to the row without them
+        moveq   #256/4-1,d1
+duplp
+        move.l  0(a1,d0.w),(a1)+
+        dbra    d1,duplp
+        moveq   #1,d0
+dupno
+        rts
+
 * Mode 8, even lines: (g|r|b) | (g&(r|b))>>1
 mode8even
         move.b  #$80,d3         the green and flash byte
         move.w  #255,d7
 m8eg
+        bsr.s   m8dup
+        bne.s   m8enx           the same row as one before
         move.b  d3,d4
         and.b   #$aa,d4         g
         moveq   #0,d1           the red and blue byte
@@ -104,6 +163,7 @@ m8er
         move.b  d0,(a1)+
         addq.b  #1,d1
         dbra    d6,m8er
+m8enx
         addq.b  #1,d3
         dbra    d7,m8eg
         rts
@@ -113,6 +173,8 @@ mode8odd
         move.b  #$80,d3
         move.w  #255,d7
 m8og
+        bsr.s   m8dup
+        bne.s   m8onx           the same row as one before
         move.b  d3,d4
         and.b   #$aa,d4         g
         moveq   #0,d1
@@ -133,8 +195,95 @@ m8or
         move.b  d0,(a1)+
         addq.b  #1,d1
         dbra    d6,m8or
+m8onx
         addq.b  #1,d3
         dbra    d7,m8og
+        rts
+
+* Mode 8 with a map: a pixel is lit, as bits $aa of the byte, by
+* A | G1&(r|b) | Cr&(r^b) | Cg&(r&b), where for green g and G1 = g, G0 = ~g,
+* A = G1&gl, Cr = G0&rl, Cg = G0&gl, for gl and rl the map's greys lit;
+* and both of its Mac pixels are that. r|b, r^b and r&b of each red and blue
+* byte, and the Mac byte of each lit byte, are worked out first, in the
+* shadow of the QL's screen: all of that is copied again before it is
+* converted with the new table.
+* d1 -i  - the map less one: bit 0 red lit, bit 1 green lit
+* a1 -i  - the table
+mode8map
+        lea     ql_shad,a3      r|b, r^b, r&b: 256 bytes each
+        lea     256(a3),a2
+        lea     512(a3),a0
+        lea     768(a3),a4      the Mac byte, by the lit byte
+        moveq   #0,d0
+m8pre
+        move.b  d0,d2
+        and.b   #$aa,d2         r
+        move.b  d0,d3
+        add.b   d3,d3
+        and.b   #$aa,d3         b
+        move.b  d2,d4
+        or.b    d3,d4
+        move.b  d4,(a3,d0.w)
+        move.b  d2,d4
+        eor.b   d3,d4
+        move.b  d4,(a2,d0.w)
+        and.b   d3,d2
+        move.b  d2,(a0,d0.w)
+        move.b  d0,d2
+        and.b   #$aa,d2
+        move.b  d2,d3
+        lsr.b   #1,d3           the right pixels as the left
+        or.b    d3,d2
+        not.b   d2
+        move.b  d2,(a4,d0.w)
+        addq.b  #1,d0
+        bne.s   m8pre
+        moveq   #0,d6           gl
+        btst    #1,d1
+        beq.s   m8mr
+        move.b  #$aa,d6
+m8mr
+        moveq   #0,d7           rl
+        btst    #0,d1
+        beq.s   m8mg
+        move.b  #$aa,d7
+m8mg
+        move.l  d6,a5           kept: the constants of a green byte go over them
+        move.l  d7,a6
+        move.b  #$80,d3         the green and flash byte, round the 256
+m8mgl
+        bsr.l   m8dup
+        bne.s   m8mnx
+        move.b  d3,d4
+        and.b   #$aa,d4         G1
+        move.w  a5,d5
+        and.b   d4,d5           A
+        move.b  d4,d6
+        not.b   d6
+        and.b   #$aa,d6         G0
+        move.w  a6,d7
+        and.b   d6,d7           Cr
+        move.w  a5,d0
+        and.b   d0,d6           Cg
+        moveq   #0,d1           the red and blue byte
+        moveq   #0,d0
+m8mrl
+        move.b  (a3,d1.w),d0
+        and.b   d4,d0
+        or.b    d5,d0
+        move.b  (a2,d1.w),d2
+        and.b   d7,d2
+        or.b    d2,d0
+        move.b  (a0,d1.w),d2
+        and.b   d6,d2
+        or.b    d2,d0
+        move.b  (a4,d0.w),(a1)+
+        addq.b  #1,d1
+        bne.s   m8mrl
+m8mnx
+        addq.b  #1,d3
+        cmp.b   #$80,d3
+        bne.s   m8mgl
         rts
 
 * Start the refresh: everything is converted on the first passes
@@ -157,6 +306,12 @@ hal_scr
 ksrts
         rts
 noks
+        move.b  hv_cmap(a0),d0
+        cmp.b   hv_cmsh(a0),d0
+        beq.s   cmsame
+        move.b  d0,hv_cmsh(a0)
+        move.w  #256,hv_force(a0) another map: all of it again
+cmsame
         move.b  mc_stat,d0
         cmp.b   hv_mc(a0),d0
         beq.s   same
@@ -168,11 +323,30 @@ same
         beq.s   scr0
         move.l  #$28000,a5
 scr0
+        moveq   #0,d1
+        move.b  hv_cmap(a0),d1
+        lea     hv_m4t(a0),a1
         move.l  #cv_m4p0+$8000,a6 the tables, through their middle
         btst    #mc..m256,d0
         beq.s   mode4t
+        lea     hv_m8t(a0),a1
         move.l  #cv_m8p0+$8000,a6
 mode4t
+        cmp.b   (a1),d1
+        beq.s   built
+        move.b  d1,(a1)         the second table is not for this map
+        movem.l d1/a5-a6,-(sp)
+        bsr.l   cvbuild
+        movem.l (sp)+,d1/a5-a6
+        lea     hal_base,a0
+        move.w  #256,hv_force(a0)
+built
+        move.l  #$10000,d5      the odd lines' table
+        tst.b   d1
+        beq.s   greys
+        add.l   d5,a6           a map's table, for all lines
+        moveq   #0,d5
+greys
         moveq   #band-1,d7
 bandlp
         move.w  hv_line(a0),d6
@@ -205,7 +379,7 @@ cpylp
         move.l  a6,a4
         btst    #0,d0
         beq.s   even
-        add.l   #$10000,a4      the odd lines' table
+        add.l   d5,a4           the odd lines' table
 even
         lsl.w   #6,d0           *scr.llen
         lea     scr_main,a3
