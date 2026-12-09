@@ -32,12 +32,12 @@ ql.epoch equ    1798848000      seconds from 1904 to 1961
 
 * Minerva's reset: the magic it checks in a5, and the reset type in d1
 ql_magic equ    $5c     where Minerva keeps its magic longword
-ql.reset equ    ql_top!%00101   forced memory limit, quick reset, wait F1-F4
+ql.reset equ    ql_top!%00001   memory up to ql_top, quick reset, wait F1-F4
 
 * The status block, at hal_base+hs_xxxx, for the tests and the debugger.
 * Its layout does not change without changing hs.vers.
 hs.magic equ    $4d514c48       'MQLH'
-hs.vers  equ    2
+hs.vers  equ    3
         offset  0
 hs_entry ds.w   2       bra.l to the entry
 hs_magic ds.l   1       'MQLH'
@@ -55,6 +55,7 @@ hs_xpc   ds.l   1       its saved program counter
 hs_xreg  ds.l   16      d0-d7/a0-a7 when it happened (a7 in the handler)
 hs_ipcn  ds.l   1       IPC commands received
 hs_lines ds.l   1       QL screen lines converted
+hs_keys  ds.l   1       key transitions from the keyboard
 * private to the hardware layer from here on
 hv_frac  ds.b   1       which of the five timer 1 periods comes next
 hv_mc    ds.b   1       the display control register as last converted
@@ -72,12 +73,32 @@ hv_irlen ds.b   1       bits in the reply
 hv_irpos ds.b   1       bits of it sent
 hv_ipar  ds.l   2       the parameters, shifted in from the right
 hv_irep  ds.b   16      the reply, msb first
-hv_sound ds.l   2       the parameters of the last BEEP
+* the sound
+hv_sact  ds.b   1       a sound is playing
+hv_sout  ds.b   1       the level the wave is at
+hv_sstep ds.b   1       the pitch step, signed
+hv_swrap ds.b   1       wraps left, 15 for ever
+hv_srnd  ds.b   1       randomness, used when the top bit is set
+hv_sfuz  ds.b   1       fuzziness, the same
+hv_spit  ds.w   1       the pitch
+hv_slo   ds.w   1       the lower pitch
+hv_shi   ds.w   1       the higher
+hv_sph   ds.l   1       what is left of the half period, samples*256
+hv_shalf ds.l   1       the half period
+hv_sgc   ds.l   1       what is left of the interval
+hv_sgx   ds.l   1       the interval, 0 for no sweep
+hv_sdur  ds.l   1       samples left, 0 for ever
 hv_rand  ds.w   1       the random number generator
 hv_keyrw ds.b   8       the QL keyboard matrix, a byte a row, keys held
 hv_kq    ds.b   16      the key queue: a nibble of modifiers, a key byte
 hv_kqn   ds.b   1       bytes in the queue
 hv_held  ds.b   1       the last key is still held
+hv_last  ds.b   1       the Mac key code of the last key down
+* the Mac's keyboard
+hv_kbst  ds.b   1       0 idle, 1 sending a command, 2 waiting for the answer
+hv_kbcmd ds.b   1       the command sent
+hv_kbpre ds.b   1       the keypad prefix came
+hv_kbto  ds.b   1       ticks left to answer
 hs_end
 
 * What Minerva uses of ours, at fixed addresses
@@ -87,6 +108,7 @@ hj_intr  equ    $fc     byte: the pending level 2 interrupts, as pc_intr reads
 hal_intr equ    hal_base+hj_intr
 hj_ipc   equ    $100    entry that replaces Minerva's ip_rdwr
 hal_ipc  equ    hal_base+hj_ipc
+hj_reset equ    $104    entry that replaces the reset instruction, d1 as at 390
 
 * Minerva's display control register, in RAM
 mc_stat  equ    $18063

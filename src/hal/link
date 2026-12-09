@@ -5,3 +5,5 @@ input dev7_mql_hal_via_rel
 input dev7_mql_hal_screen_rel
 input dev7_mql_hal_ipc_rel
 input dev7_mql_hal_rtc_rel
+input dev7_mql_hal_kbd_rel
+input dev7_mql_hal_sound_rel

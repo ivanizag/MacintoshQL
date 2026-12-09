@@ -12,6 +12,7 @@
 * slot of a bit the QL sends, as on the real link.
 
         xdef    hal_ipcrw
+        xref    hal_sgo,hal_soff
 
         include 'dev7_mql_inc_hal'
 
@@ -24,6 +25,8 @@
 * d0 -  o- 12+2*<last bit sent>
 * d6 -  o- $ffff0001
 hal_ipcrw
+        move    sr,-(sp)
+        or.w    #$0700,sr       the keyboard interrupt fills the key queue
         movem.l d2-d4/a0,-(sp)
         lea     hal_base,a0
         move.b  d1,d2
@@ -54,6 +57,7 @@ rwloop
         add.b   d4,d0
         move.l  #$ffff0001,d6
         movem.l (sp)+,d2-d4/a0
+        move    (sp)+,sr
         tst.b   d1
         rts
 
@@ -121,6 +125,7 @@ ph_par
         cmp.b   hv_ineed(a0),d1
         bne.l   one
 exec
+        clr.b   hv_ibits(a0)    the next bits are a command
         bsr.s   execute
         clr.b   hv_iph(a0)
         tst.b   hv_irlen(a0)
@@ -161,6 +166,8 @@ execute
         beq.l   x_kbdr
         cmp.b   #10,d1
         beq.l   x_inso
+        cmp.b   #11,d1
+        beq.l   x_kiso
         cmp.b   #14,d1
         beq.l   x_rand
         cmp.b   #15,d1
@@ -169,7 +176,8 @@ x_done
         movem.l (sp)+,d1-d4/a1-a2
         rts
 
-* Status: bit 0 keys waiting or held, bit 1 sound, bit 3 a key held
+* Status: bit 0 keys waiting or held, so that Minerva reads the keyboard and
+* repeats a held key; bit 1 sound
 x_stat
         moveq   #0,d1
         tst.b   hv_kqn(a0)
@@ -179,10 +187,10 @@ x_stat
 keys
         moveq   #1,d1
 nokeys
-        tst.b   hv_held(a0)
-        beq.l   notheld
-        or.b    #8,d1
-notheld
+        tst.b   hv_sact(a0)
+        beq.l   nosound
+        or.b    #2,d1
+nosound
         moveq   #8,d2
         bsr.l   rep_put
         bra.l   x_done
@@ -248,10 +256,15 @@ x_kbdr
         bsr.l   rep_put
         bra.l   x_done
 
-* Initiate sound: kept for the sound generator
+* Initiate sound
 x_inso
-        move.l  hv_ipar(a0),hv_sound(a0)
-        move.l  hv_ipar+4(a0),hv_sound+4(a0)
+        lea     hv_ipar(a0),a1
+        jsr     hal_sgo
+        bra.l   x_done
+
+* Kill sound
+x_kiso
+        jsr     hal_soff
         bra.l   x_done
 
 * Append d2 bits of d1 to the reply, msb first

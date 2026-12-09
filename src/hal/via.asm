@@ -16,7 +16,7 @@
 * long enough to miss some, as Minerva does while it starts.
 
         xdef    hal_via,hal_l1
-        xref    hal_scr,hal_rtc
+        xref    hal_scr,hal_rtc,hal_kbin,hal_kbsr,hal_kbtk,hal_snd,hal_sini
 
         include 'dev7_mql_inc_mac'
         include 'dev7_mql_inc_hal'
@@ -40,7 +40,9 @@ hal_via
         clr.b   hal_base+hv_frac
         move.b  #t1.short&255,via_t1cl
         move.b  #t1.short>>8,via_t1ch   starts timer 1
-        move.b  #1<<via..set!1<<via..t1!1<<via..ca1!1<<via..ca2,via_ier
+        bsr     hal_kbin
+        jsr     hal_sini
+        move.b  #1<<via..set!1<<via..t1!1<<via..ca1!1<<via..ca2!1<<via..sr,via_ier
         rts
 
 * Level 1 autovector: whatever the VIA has to say
@@ -55,6 +57,9 @@ hal_l1
         move.b  #1<<via..t1,via_ifr
         addq.l  #1,hs_tick(a0)
         moveq   #1,d2
+        movem.l d0-d1,-(sp)
+        jsr     hal_kbtk        the keyboard's watchdog
+        movem.l (sp)+,d0-d1
         addq.b  #1,hv_frac(a0)  the latch for the period after this one
         cmp.b   #4,hv_frac(a0)
         bne.s   short
@@ -68,6 +73,12 @@ setshort
         move.b  #t1.short&255,via_t1ll
         move.b  #t1.short>>8,via_t1lh
 not_t1
+        btst    #via..sr,d0
+        beq.s   not_sr
+        movem.l d0-d1,-(sp)
+        jsr     hal_kbsr        the keyboard
+        movem.l (sp)+,d0-d1
+not_sr
         btst    #via..ca2,d0
         beq.s   not_sec
         move.b  #1<<via..ca2,via_ifr
@@ -88,6 +99,8 @@ not_sec
         beq.s   not_vbl
         movem.l d0-d7/a1-a6,-(sp)
         jsr     hal_scr         refresh some of the Mac's screen
+        lea     hal_base,a0
+        jsr     hal_snd         and the next buffer of sound
         movem.l (sp)+,d0-d7/a1-a6
 not_vbl
         tst.b   d2

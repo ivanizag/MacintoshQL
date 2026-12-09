@@ -44,9 +44,10 @@ $3E0000-$3E7FFF  shadow of the QL screen; $3EC000 our stack before Minerva runs
 $3F2700/$3FA700  Mac screen buffers (alternate/main); $3FFD00 sound buffer
 ```
 
-Minerva's RAM sizing is told the top outright (reset flag "take the upper
-limit as gospel"). It must not probe, because the Mac decodes its RAM loosely
-and the probe would find the same RAM again higher up.
+Minerva's RAM sizing is clamped to `$380000` by a patch. It probes only up
+to there, so it never reaches the hardware layer, the Mac's screen, or the
+ROM above 4MB. The "take the upper limit as gospel" reset flag stays free for
+its QL use (the 128K mode).
 
 ## Components
 
@@ -83,7 +84,8 @@ the build on QMAC's warning 5F to keep it from happening.
   8 pixels, mode 8 gives 4 pixels at double width. A 64K lookup table per
   mode and per dither phase does the conversion,
   `move.w (a0)+,d0 / move.b (a1,d0.w),(a2)+`, about 26 cycles a word. The
-  colours become dither levels: black, red ≈ 25%, green ≈ 50–75%, white.
+  colours become 2×2 dither levels: in mode 4 black, red 25%, green 50%,
+  white; in mode 8 the level is 2G+R+B.
   The QL's 256 lines sit **centred**, 1:1, with 43 blank lines above and
   below (room for a status line later). With no MMU, writes can't be
   trapped. Changes are found two ways: the patched Minerva screen driver
@@ -92,11 +94,17 @@ the build on QMAC's warning 5F to keep it from happening.
   The band size is tunable (32 lines costs about 15% of the CPU and covers
   the whole screen about 7 times a second).
 - **Keyboard.** The Plus keyboard protocol over the VIA shift register
-  (Model Number, Inquiry, the keypad's `$79` prefix). It reports releases
-  too, so we keep a QL key-matrix image for `KEYROW`. Command → CTRL,
-  Option → ALT; F1–F5 on Cmd-1…5 or the keypad.
-- **Sound.** QL `BEEP` (pitch, pitch 2, grad x/y, wrap, fuzz, random)
-  generated into the 370-byte sound buffer at each VBL.
+  (Model Number, then Inquiry over and over, Instant after the keypad's
+  `$79` prefix), driven by the shift register interrupt, with a watchdog
+  that starts over with Model Number. It reports releases too, so we keep
+  the QL's key matrix for `KEYROW`, and queue key presses with their
+  SHIFT/CTRL/ALT nibble for the IPC's read-keyboard command. Mac keys map
+  by their legend; Command → CTRL, Option → ALT, Backspace → CTRL+←,
+  Clear → ESC, keypad 1–5 → F1–F5, Caps Lock (a locking key) toggles the
+  QL's.
+- **Sound.** QL `BEEP` (pitch, pitch 2, interval, duration, step, wrap,
+  randomness, fuzziness) generated as a square wave into the Mac's sound
+  buffer (the high bytes of 370 words) at each VBL.
 - **Clock.** The QL's clock is a longword of ours, set from the Mac's RTC
   chip (read through the VIA) at the start and moved on at each one-second
   interrupt by what the chip moved on, so seconds missed while interrupts
@@ -114,7 +122,8 @@ and `inc/mc` (`mc_stat`). Every file that uses them is listed below:
 
 | Area | Files | Change |
 |---|---|---|
-| Reset, RAM test | `ss/ramt.asm`, `ss/init.asm` | Fixed RAM top, given in the reset flags; the random seed from our clock. `ss/init.asm`'s ZX8302 writes land in RAM, harmlessly |
+| Reset, RAM test | `ss/ramt.asm`, `ss/init.asm` | RAM top clamped to `$380000`, so the reset flags keep their QL meaning (SuperBASIC compares them after F1/F2 and resets when they differ); the random seed from our clock. `ss/init.asm`'s ZX8302 writes land in RAM, harmlessly |
+| Microdrives, for now | `dd/mdvop.asm` | Opening a file says "not found" at once: without gap interrupts the server would wait for ever. Goes in phase 5 |
 | Level-2 interrupt | `ss/int2.asm` | Pending interrupts read from our byte, not `pc_intr` (plain RAM, which Minerva's clearing writes would fill). Our VIA Timer 1 handler raises the frame bit and goes on into `ss_int2` with the processor's frame |
 | IPC | `ip/int.asm` | `ip_rdwr` jumps to our IPC emulation, which talks the 8049's bit protocol, so every caller (`MT.IPCOM` included) gets what a real IPC answers. Keys are queued on our side and read by Minerva's own `ip_kbrd` |
 | Serial | `ss/iser.asm`, `od/ser.asm`, `mt/baud.asm` | SCC |
@@ -122,6 +131,7 @@ and `inc/mc` (`mc_stat`). Every file that uses them is listed below:
 | Network | `nd/phys.asm`, `od/net.asm` | Removed |
 | Display mode | `mt/dmode.asm` | Writes land in RAM; our VBL code reads `$18063` |
 | Clock | `mt/rclck.asm` | Reads and sets our clock longword |
+| Reset | `ss/base.asm` | The `reset` instruction at 390 would reset the VIA and bring the Mac ROM back at 0: it jumps to our reset entry, which puts a pristine Minerva back and re-enters it with `d1` |
 
 `ss_int2` finds the system variables by computing `a7 & $8000`, so our
 handlers stay on QDOS's supervisor stack. In our copy of the vector table,
@@ -237,7 +247,7 @@ Bus contention will not be modelled.
 3. ✅ Minerva boots to the F1/F2 screen: the IPC emulated at its bit
    protocol, the frame interrupt, the clock from the RTC chip, the screen
    converted with a dithered table per mode and line parity.
-4. Keyboard → SuperBASIC; KEYROW, RTC, BEEP.
+4. ✅ Keyboard → SuperBASIC; KEYROW, RTC, BEEP.
 5. Microdrive images in RAM; then saving to SCSI.
 6. Serial, mouse, protection of the ROM area, real software.
 

@@ -129,7 +129,7 @@ func qlLevel(m *izmac.Mac, screen uint32, mode8 bool, x, row int) int {
 	if !mode8 {
 		n := 7 - x%8
 		g, r := bit(high, n), bit(low, n)
-		return [4]int{0, 2, 3, 4}[g*2+r]
+		return [4]int{0, 1, 2, 4}[g*2+r]
 	}
 	n := 7 - (x%8)/2*2
 	g, r, b := bit(high, n), bit(low, n), bit(low, n-1)

@@ -10,9 +10,9 @@
 *
 *       level   even line   odd line
 *       0       . .         . .         black
-*       1       X .         . .         (mode 8: blue, red)
-*       2       X .         . X         (mode 4: red; mode 8: magenta, green)
-*       3       X X         . X         (mode 4: green; mode 8: cyan, yellow)
+*       1       X .         . .         (mode 4: red; mode 8: blue, red)
+*       2       X .         . X         (mode 4: green; mode 8: magenta, green)
+*       3       X X         . X         (mode 8: cyan, yellow)
 *       4       X X         X X         white
 *
 * In mode 8 the level of a pixel is 2G+R+B, and its two Mac pixels, left and
@@ -45,11 +45,11 @@ mc..scrn equ    7               screen 1, at $28000
 * Build the four tables
 hal_tabs
         lea     cv_m4p0,a1
-        move.b  #$ff,d5         green on even lines: level 3
-        move.b  #$aa,d6         red on even lines: level 2
+        move.b  #$aa,d5         green on even lines: level 2
+        move.b  #$aa,d6         red on even lines: level 1
         bsr.s   mode4
         move.b  #$55,d5         green on odd lines
-        move.b  #$55,d6         red on odd lines
+        moveq   #$00,d6         red on odd lines
         bsr.s   mode4
         lea     cv_m8p0,a1
         bsr.s   mode8even

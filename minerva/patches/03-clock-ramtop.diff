@@ -46,16 +46,17 @@
          move.l  (a0),d2         fetch time
          cmp.l   (a0),d2         has it changed?
 --- a/ss/ramt.asm	2026-12-09 14:16:12.078706972 +0100
-+++ b/ss/ramt.asm	2026-12-09 14:16:12.088585427 +0100
-@@ -11,6 +11,7 @@
++++ b/ss/ramt.asm	2026-12-09 17:48:31.934583137 +0100
+@@ -11,6 +11,8 @@
  
  ii.raw  equ     $170    use vector to get to i2c code
  
 +hal_clock equ   $3c00f8 MacintoshQL: the clock, in the hardware layer
++ql_top  equ     $380000 MacintoshQL: the top of the QL's RAM
  magic   equ     $5c     where we get a magic, odd longword to check with a5
  scr1    equ     $20000  first screen address
  scr2    equ     $28000  dual screen address
-@@ -222,7 +223,7 @@
+@@ -222,7 +224,7 @@
          move.l  a4,d6           finally do failing address
          asr.l   #1,d5
          bcc.s   sh_word
@@ -64,7 +65,22 @@
          moveq   #15,d0          hang on for 1/4 minute (gold card compat.)
          add.b   (a0),d0
  waste
-@@ -283,7 +284,7 @@
+@@ -250,6 +252,14 @@
+ d1set
+         move.l  d1,d5           set d5 for later and passing on to ss_init
+         and.w   #-m16k,d1       the top address we're being asked to use
++* MacintoshQL: the RAM above ql_top is the hardware layer's, and the Mac's
++* screen. No limit, or one above it, is ql_top.
++        subq.l  #1,d1
++        cmp.l   #ql_top-1,d1
++        bls.s   lim_ok
++        move.l  #ql_top-1,d1
++lim_ok
++        addq.l  #1,d1
+         move.l  d1,a4           upper limit to check ram to
+ retry
+         move.l  #i_sp,sp        ignore original sp and set proper one
+@@ -283,7 +293,7 @@
          bcc.s   next_add        no, try for more
  res_a5
          moveq   #64,d1          (just in case clock bits are zero)

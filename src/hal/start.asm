@@ -28,6 +28,7 @@ hal_head
         dcb.b   hj_ipc-hj_intr,0 hj_intr
 * The entries Minerva calls
         bra.l   hal_ipcrw       hj_ipc
+        bra.l   reset           hj_reset
 
 entry
         move.w  #$2700,sr
@@ -85,10 +86,24 @@ cpin
         bcc.s   cplp
         rts
 
-* Start the QL: Minerva goes to address zero, with the interrupt vectors of
-* the Mac's chips pointing at us, its clock set from the Mac's, and in at its
-* reset entry with the reset type that gives it the memory we leave it.
+* Start the QL, its clock set from the Mac's
 qlstart
+        jsr     hal_rtc
+        move.l  d0,hv_rtc(a5)
+        sub.l   #ql.epoch,d0
+        move.l  d0,hal_clock
+        clr.b   mc_stat
+        move.l  #ql.reset,d1
+
+* Reset the QL, as the reset instruction does on a QL, with the reset type in
+* d1 (Minerva's ss/ramt.asm). A pristine Minerva goes to address zero, with
+* the interrupt vectors of the Mac's chips pointing at us, and in at its reset
+* entry with the magic that says d1 is meant.
+reset
+        move.w  #$2700,sr
+        lea     hal_stak,sp
+        lea     hal_base,a5
+        move.l  d1,d6
         lea     ql_rom,a0
         sub.l   a1,a1
         move.l  hs_qllen(a5),d0
@@ -98,14 +113,10 @@ qlstart
         move.l  a0,exv_l1
         lea     spur(pc),a0     nothing on level 2: the SCC is quiet
         move.l  a0,exv_l2
-        jsr     hal_rtc
-        move.l  d0,hv_rtc(a5)
-        sub.l   #ql.epoch,d0
-        move.l  d0,hal_clock
-        clr.b   mc_stat
+        clr.b   hal_intr
         jsr     hal_via
+        move.l  d6,d1
         move.l  ql_magic,a5     what Minerva's reset checks for
-        move.l  #ql.reset,d1
         move.l  4,a0            Minerva's reset entry
         jmp     (a0)
 

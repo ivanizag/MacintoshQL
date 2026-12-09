@@ -1,0 +1,16 @@
+--- a/ss/base.asm	2026-12-09 17:48:31.922860216 +0100
++++ b/ss/base.asm	2026-12-09 17:48:31.934477757 +0100
+@@ -136,10 +136,9 @@
+         trap    #0              force ourselves into supervisor mode
+         or.w    #$700,sr        block interrupts
+         move.l  $5c,a5          put a magic number in a5 (odd value best)
+-        reset                   press the button!
+-* the genuine "reset" instruction does nothing, but ...
+-        movem.l 0,a0-a1         ... proper reset on miracle 68020 board ...
+-        jmp     (a1)            ... so we made refs to 0-7 for winnie
++* MacintoshQL: on the Mac the reset instruction resets the VIA, which puts
++* the Mac's ROM back at address 0. The hardware layer resets the QL instead.
++        jmp     $3c0104         hal_reset
+ 
+ *******************************************************************************
+ * Waste a bit more space to get to location for multirom entry point.
