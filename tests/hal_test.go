@@ -1,0 +1,132 @@
+package tests
+
+/*
+The hardware layer running alone, started from the boot diskette: it takes
+the machine over, keeps the 50Hz tick, counts the vertical blankings and the
+one second interrupts, and frames the screen. What it does is read from its
+status block, src/inc/hal.
+*/
+
+import (
+	"testing"
+
+	"github.com/ivanizag/izmac"
+)
+
+const (
+	halBase = 0x3c0000
+
+	// the status block, as src/inc/hal lays it out
+	hsMagic = 4
+	hsSize  = 8
+	hsVers  = 12
+	hsTick  = 16
+	hsVbl   = 20
+	hsSecs  = 24
+	hsSpur  = 28
+	hsXvec  = 32
+	hsXsr   = 34
+	hsXpc   = 36
+
+	halMagic   = 0x4d514c48 // 'MQLH'
+	halVersion = 1
+
+	scrMain = 0x3fa700
+	scrLine = 64
+	scrRows = 342
+
+	// a 50Hz tick is 15667.2 cycles of the VIA's E clock, ten processor
+	// cycles each
+	cyclesPerTick = 156672
+)
+
+// bootHal starts the diskette and runs until the hardware layer is up
+func bootHal(t *testing.T) *izmac.Mac {
+	t.Helper()
+	m := newMac(t, bootDisk)
+	// the ROM tests the 4MB before it reads the boot blocks, about 27
+	// seconds of the machine's time
+	for frame := 0; frame < 3000; frame++ {
+		m.RunFrames(1)
+		if m.PeekLong(halBase+hsMagic) == halMagic && m.PeekLong(halBase+hsTick) > 0 {
+			return m
+		}
+	}
+	t.Fatalf("the hardware layer did not start: PC %06x\n%v", m.GetPC(), m.DumpRegisters())
+	return nil
+}
+
+func noException(t *testing.T, m *izmac.Mac) {
+	t.Helper()
+	if v := m.PeekWord(halBase + hsXvec); v != 0 {
+		t.Fatalf("exception %v at %06x, SR %04x", v,
+			m.PeekLong(halBase+hsXpc), m.PeekWord(halBase+hsXsr))
+	}
+}
+
+func TestTheHardwareLayerTakesTheMachineOver(t *testing.T) {
+	m := bootHal(t)
+	noException(t, m)
+	if v := m.PeekLong(halBase + hsVers); v != halVersion {
+		t.Errorf("status block version %v, wanted %v", v, halVersion)
+	}
+	if size := m.PeekLong(halBase + hsSize); size == 0 || size > 0x30000 {
+		t.Errorf("the hardware layer says it is %v bytes", size)
+	}
+	// Running from its own copy, not from the stage
+	if pc := m.GetPC(); pc < halBase || pc >= halBase+m.PeekLong(halBase+hsSize) {
+		t.Errorf("the processor is at %06x, outside the hardware layer", pc)
+	}
+}
+
+func TestTheTickIsFiftyHertzToTheCycle(t *testing.T) {
+	m := bootHal(t)
+	ticks0, cycles0 := m.PeekLong(halBase+hsTick), m.GetCycles()
+	m.RunFrames(60 * 20) // twenty seconds
+	noException(t, m)
+	ticks := int64(m.PeekLong(halBase+hsTick) - ticks0)
+	want := int64((m.GetCycles() - cycles0) / cyclesPerTick)
+	if ticks < want-1 || ticks > want+1 {
+		t.Errorf("%v ticks in %v cycles, wanted %v", ticks, m.GetCycles()-cycles0, want)
+	}
+	if ticks < 990 || ticks > 1010 {
+		t.Errorf("%v ticks in twenty seconds", ticks)
+	}
+}
+
+func TestTheVerticalBlankingAndTheSecondsAreCounted(t *testing.T) {
+	m := bootHal(t)
+	vbl0, secs0, frames0 := m.PeekLong(halBase+hsVbl), m.PeekLong(halBase+hsSecs), m.GetFrames()
+	m.RunFrames(600)
+	noException(t, m)
+	vbls := int64(m.PeekLong(halBase+hsVbl) - vbl0)
+	frames := int64(m.GetFrames() - frames0)
+	if vbls < frames-1 || vbls > frames+1 {
+		t.Errorf("%v vertical blankings in %v frames", vbls, frames)
+	}
+	if secs := m.PeekLong(halBase+hsSecs) - secs0; secs < 9 || secs > 11 {
+		t.Errorf("%v one second interrupts in ten seconds", secs)
+	}
+	if spur := m.PeekLong(halBase + hsSpur); spur != 0 {
+		t.Errorf("%v interrupts nobody asked for", spur)
+	}
+}
+
+func TestTheScreenIsClearedAndFramed(t *testing.T) {
+	m := bootHal(t)
+	for x := uint32(0); x < scrLine; x++ {
+		if b := m.Peek(scrMain + x); b != 0xff {
+			t.Fatalf("top line byte %v is %02x", x, b)
+		}
+		if b := m.Peek(scrMain + (scrRows-1)*scrLine + x); b != 0xff {
+			t.Fatalf("bottom line byte %v is %02x", x, b)
+		}
+	}
+	middle := uint32(scrMain + scrRows/2*scrLine)
+	if l, r := m.Peek(middle), m.Peek(middle+scrLine-1); l != 0x80 || r != 0x01 {
+		t.Errorf("the middle line starts with %02x and ends with %02x", l, r)
+	}
+	if b := m.Peek(middle + scrLine/2); b != 0 {
+		t.Errorf("the middle of the screen is %02x, not white", b)
+	}
+}

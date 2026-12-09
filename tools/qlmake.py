@@ -1,26 +1,29 @@
 #!/usr/bin/env python3
-"""Build a ROM from Minerva's sources with QMAC and QLINK, run in sQLux.
+"""Build a program with QMAC and QLINK, run in sQLux, from a QMake link file.
 
-    tools/qlmake.py --src third_party/minerva --work build/minerva \
-                    --lang english --out build/minerva/minerva.bin
+    tools/qlmake.py --tree m=third_party/minerva --link dev7_m_rom_link \
+                    --param english --pad 0xc000 --work build/minerva \
+                    --out build/minerva/minerva.bin
 
-This does what QMake does for Minerva's make.bas, without QMake (which needs
-the Pointer Environment):
+This does what QMake does, without QMake (which needs the Pointer
+Environment), for Minerva's ROM/link and for our own link files:
 
-1. The source tree is copied to WORK/m, so that the QDOS names the sources
-   use, dev7_m_ss_init_asm and the like, find it with dev7_ mapped to WORK.
-2. ROM/link names the libraries to link.  Each library, dev7_m_ss_lib, is the
-   object files listed in the cct file of its directory, one after the other.
-   Every source behind them is assembled with QMAC, in one sQLux run.
+1. Each tree is copied to WORK/NAME, so that the QDOS names the sources use,
+   dev7_m_ss_init_asm and the like, find it with dev7_ mapped to WORK.
+2. The link file names what to link: object files (_rel) and libraries
+   (_lib). A library, dev7_m_ss_lib, is the object files listed in the cct
+   file of its directory, one after the other. Every source behind them is
+   assembled with QMAC, in one sQLux run.
 3. The libraries are put together here, on the host.
-4. QLINK links them, in a second sQLux run, following ROM/link with the
-   QMake parameter #0 replaced by the language and its "program" line taken
-   out (that line is QMake's, not the linker's).
+4. QLINK links them, in a second sQLux run, following the link file with the
+   QMake parameters #0, #1... replaced and its "program" line taken out
+   (that line is QMake's, not the linker's).
 
-The logs of both runs, and the error listing of every source with errors,
-are left in WORK.  The exit status is 0 when the ROM was made.
+The logs of both runs, and the error listing of every source, are left in
+WORK; the linker's map goes beside the image. The exit status is 0 when the
+image was made.
 """
-import argparse, os, re, shutil, subprocess, sys
+import argparse, os, re, shutil, subprocess, sys, time
 
 SQLUX_ROMS = '/opt/sqlux/roms'
 SQLUX_ROM = 'Minerva_1.98a1.bin'      # the ROM sQLux runs the tools under
@@ -64,11 +67,14 @@ def strip_dev(name):
     return name[5:]
 
 
-def read_link(path, lang):
-    """the program name and the linker commands of ROM/link"""
+def read_link(path, params):
+    """the program name and the linker commands of a QMake link file, with
+    the parameters #0, #1... replaced"""
     program, commands = None, []
     for line in open(path):
-        line = line.rstrip('\n').replace('#0', lang)
+        line = line.rstrip('\n')
+        for i, value in enumerate(params):
+            line = line.replace(f'#{i}', value)
         words = line.split()
         if words and words[0].lower() == 'program':
             program = words[1]
@@ -111,14 +117,24 @@ SPEED = 0
 DEVICE = DEV7,{os.path.abspath(work)}/,qdos-like
 DEVICE = DEV8,{QMAC_DIR}/,qdos-like
 ''')
-    try:
-        r = subprocess.run(['sqlux', '-f', ini, '-v', '0', '-b', 'LRUN dev7_run_bas'],
-                           cwd=work, timeout=timeout, capture_output=True, text=True)
-        status = r.returncode
-        out = r.stdout + r.stderr
-    except subprocess.TimeoutExpired as e:
-        status = 'timeout'
-        out = (e.stdout or b'').decode('latin-1') + (e.stderr or b'').decode('latin-1')
+    # QMAC and QLINK wait for a key when they find errors, and there is no
+    # one at the keyboard: the log is watched, and the run stopped as soon as
+    # it reports errors
+    p = subprocess.Popen(['sqlux', '-f', ini, '-v', '0', '-b', 'LRUN dev7_run_bas'],
+                         cwd=work, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    deadline, status = time.time() + timeout, None
+    while status is None:
+        try:
+            status = p.wait(timeout=0.5)
+        except subprocess.TimeoutExpired:
+            if time.time() > deadline:
+                status = 'timeout'
+            elif os.path.exists(logpath) and reports_errors(open(logpath, encoding='latin-1').read()):
+                status = 'errors'
+            if status:
+                p.kill()
+                p.wait()
+    out = p.stdout.read().decode('latin-1')
     text = open(logpath, encoding='latin-1').read().replace('\r', '') if os.path.exists(logpath) else ''
     return status, text, out
 
@@ -135,23 +151,40 @@ def basic_header(log):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--src', required=True, help='the Minerva source tree')
+    ap.add_argument('--tree', action='append', default=[], required=True,
+                    metavar='NAME=PATH',
+                    help='copy PATH to WORK/NAME, so dev7_NAME_ reaches it; '
+                    'a later tree with the same NAME is copied over it')
+    ap.add_argument('--link', required=True,
+                    help='the link file, as a QDOS name on dev7_')
     ap.add_argument('--work', required=True, help='where to build')
-    ap.add_argument('--lang', default='english', help='english or german')
-    ap.add_argument('--out', required=True, help='the ROM image to write')
-    ap.add_argument('--overlay', action='append', default=[],
-                    help='a tree copied over the sources, for our patches')
-    ap.add_argument('--timeout', type=int, default=600)
+    ap.add_argument('--param', action='append', default=[],
+                    help='what #0, #1... of the link file stand for')
+    ap.add_argument('--out', required=True, help='the image to write')
+    ap.add_argument('--pad', type=lambda v: int(v, 0), default=0,
+                    help='pad the image with zeros to this size')
+    ap.add_argument('--pic', action='store_true',
+                    help='fail on any absolute reference to a label: QLINK '
+                    'puts a run time relocation table over the start of the '
+                    'image when there is one')
+    ap.add_argument('--timeout', type=int, default=300)
     a = ap.parse_args()
 
     work = os.path.abspath(a.work)
-    m = os.path.join(work, 'm')
-    shutil.rmtree(m, ignore_errors=True)
-    shutil.copytree(a.src, m, ignore=shutil.ignore_patterns('.git', '*.zip'))
-    for overlay in a.overlay:
-        shutil.copytree(overlay, m, dirs_exist_ok=True)
+    copied = set()
+    for tree in a.tree:
+        name, path = tree.split('=', 1)
+        dest = os.path.join(work, name)
+        if name not in copied:
+            shutil.rmtree(dest, ignore_errors=True)
+            copied.add(name)
+        shutil.copytree(path, dest, dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns('.git', '*.zip'))
 
-    program, commands = read_link(os.path.join(m, 'ROM', 'link'), a.lang)
+    linkpath = find(work, strip_dev(a.link))
+    if not linkpath:
+        raise SystemExit(f'no link file {a.link}')
+    program, commands = read_link(linkpath, a.param)
 
     # what to assemble: every object file of every library and lone input
     libs, sources = [], []
@@ -181,14 +214,19 @@ def main():
     basic += [f'{n} PRINT#3;"ASSEMBLED": CLOSE#3: EMU_EXIT 0']
     status, log, out = run_sqlux(work, basic, 'ASMLOG', a.timeout)
     open(os.path.join(work, 'asm.log'), 'w').write(log + '\n--- sqlux ---\n' + out)
-    if status != 0 or 'ASSEMBLED' not in log:
+    if status == 'errors':
+        pass        # the listings below say which
+    elif status != 0 or 'ASSEMBLED' not in log:
         print(log[-3000:], out[-2000:], sep='\n')
         raise SystemExit(f'assembly failed (sqlux status {status}), see {work}/asm.log')
-    bad = [s for s in sources if errors_in(work, s)]
+    bad = [s for s in sources if errors_in(work, s, a.pic)]
     if bad:
         for s in bad:
             print(open(find(work, strip_dev(s) + '_err'), encoding='latin-1').read())
         raise SystemExit(f'{len(bad)} sources with errors: {", ".join(bad)}')
+    if status == 'errors':
+        print(log[-3000:])
+        raise SystemExit(f'the assembler reported errors, see {work}/asm.log')
 
     # 2. the libraries
     for lib, rels in libs:
@@ -200,44 +238,57 @@ def main():
                 out_f.write(strip_qemulator(open(path, 'rb').read()))
 
     # 3. link
-    linkfile = os.path.join(work, 'rom_link')
+    linkfile = os.path.join(work, 'out_link')
     with open(linkfile, 'w') as f:
         f.write('\n'.join(commands) + '\n')
-    for old in ('rom_bin', 'rom_map'):
+    for old in ('out_bin', 'out_map'):
         path = find(work, old)
         if path:
             os.remove(path)
     basic = basic_header('LNKLOG') + [
-        '200 PRINT#3;"LINK": EW dev8_QLINK;"-with dev7_rom_link -prog dev7_rom_bin -list dev7_rom_map"',
+        '200 PRINT#3;"LINK": EW dev8_QLINK;"-with dev7_out_link -prog dev7_out_bin -list dev7_out_map"',
         '210 PRINT#3;"LINKED": CLOSE#3: EMU_EXIT 0',
     ]
     # QLINK waits for a key when it finds errors: a short timeout
-    status, log, out = run_sqlux(work, basic, 'LNKLOG', 120)
+    status, log, out = run_sqlux(work, basic, 'LNKLOG', 60)
     open(os.path.join(work, 'link.log'), 'w').write(log + '\n--- sqlux ---\n' + out)
-    rom = find(work, 'rom_bin')
-    if status != 0 or 'LINKED' not in log or not rom:
-        mapfile = find(work, 'rom_map')
-        if mapfile:
-            print(open(mapfile, encoding='latin-1').read()[-3000:])
-        print(log, out[-2000:], sep='\n')
+    image = find(work, 'out_bin')
+    mapfile = find(work, 'out_map')
+    maptext = open(mapfile, encoding='latin-1').read() if mapfile else ''
+    if status != 0 or 'LINKED' not in log or not image or link_errors(maptext):
+        print(maptext[-3000:], log, out[-2000:], sep='\n')
         raise SystemExit(f'link failed (sqlux status {status}), see {work}/link.log')
 
-    # 4. the image, padded to 48K as make_rom does
-    data = strip_qemulator(open(rom, 'rb').read())
-    if len(data) > 48 * 1024:
-        raise SystemExit(f'the ROM is {len(data)} bytes, more than 48K')
+    # 4. the image, padded if asked, and the linker's map beside it
+    data = strip_qemulator(open(image, 'rb').read())
+    if a.pad and len(data) > a.pad:
+        raise SystemExit(f'the image is {len(data)} bytes, more than {a.pad}')
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
-    open(a.out, 'wb').write(data + bytes(48 * 1024 - len(data)))
-    print(f'{a.out}: {len(data)} bytes of code ({program} in QMake terms)')
+    open(a.out, 'wb').write(data + bytes(max(0, a.pad - len(data))))
+    open(os.path.splitext(a.out)[0] + '.map', 'w').write(maptext)
+    print(f'{a.out}: {len(data)} bytes ({program} in QMake terms)')
 
 
-def errors_in(work, src):
-    """whether the error listing of a source reports errors"""
+def reports_errors(log):
+    """whether QMAC's report in a log counts any error"""
+    return any(int(n) for n in re.findall(r'TOTAL ERRORS\s+(\d+)', log))
+
+
+def link_errors(maptext):
+    m = re.search(r'TOTAL ERRORS\s+(\d+)', maptext)
+    return bool(m and int(m.group(1)))
+
+
+def errors_in(work, src, pic=False):
+    """whether the error listing of a source reports errors, or with pic a
+    reference that needs run time relocation (QMAC's warning 5F)"""
     path = find(work, strip_dev(src) + '_err')
     if not path:
         return False
     text = open(path, encoding='latin-1').read()
-    m = re.search(r'(\d+)\s+errors?', text, re.I)
+    if pic and 'WARNING 5F' in text:
+        return True
+    m = re.search(r'TOTAL ERRORS\s+(\d+)', text)
     return bool(m and int(m.group(1)))
 
 

@@ -1,0 +1,63 @@
+* Macintosh Plus hardware, as Inside Macintosh III-17 to III-46 describes it
+        nolist
+
+* The VIA is on the last quarter of the address space with only the address
+* lines 9 to 12 decoded: a register every 512 bytes from vBase.
+via_base equ    $efe1fe
+via_orb  equ    via_base+$0000  port B
+via_ddrb equ    via_base+$0400  port B direction
+via_ddra equ    via_base+$0600  port A direction
+via_t1cl equ    via_base+$0800  timer 1 counter low (read clears the T1 flag)
+via_t1ch equ    via_base+$0a00  timer 1 counter high (write starts it)
+via_t1ll equ    via_base+$0c00  timer 1 latch low
+via_t1lh equ    via_base+$0e00  timer 1 latch high
+via_t2cl equ    via_base+$1000  timer 2 counter low
+via_t2ch equ    via_base+$1200  timer 2 counter high
+via_sr   equ    via_base+$1400  shift register (the keyboard)
+via_acr  equ    via_base+$1600  auxiliary control
+via_pcr  equ    via_base+$1800  peripheral control
+via_ifr  equ    via_base+$1a00  interrupt flags
+via_ier  equ    via_base+$1c00  interrupt enable
+via_ora  equ    via_base+$1e00  port A, without handshake
+
+* interrupt flag and enable bits
+via..ca2 equ    0       one second, from the clock chip
+via..ca1 equ    1       vertical blanking
+via..sr  equ    2       shift register, the keyboard
+via..cb2 equ    3       keyboard data
+via..cb1 equ    4       keyboard clock
+via..t2  equ    5       timer 2
+via..t1  equ    6       timer 1
+via..set equ    7       written to the enable register: set (1) or clear (0)
+
+via.acrt1 equ   %11000000       ACR bits of timer 1
+via.t1fr  equ   %01000000       timer 1 free running, PB7 unused
+
+* port A
+via..ovl equ    4       overlay: ROM at address zero
+via..vpg equ    6       video page: 1 main screen, 0 alternate
+* port B
+via..snd equ    7       sound disable
+
+* The E clock that drives the VIA, the processor clock over ten
+via.hz   equ    783360
+
+* SCC: reads on one address, writes on another
+scc_brd  equ    $9ffff8 channel B control, read (printer port)
+scc_ard  equ    $9ffffa channel A control, read (modem port)
+scc_bwr  equ    $bffff9 channel B control, write
+scc_awr  equ    $bffffb channel A control, write
+
+* The screen and the sound buffer of a 4MB machine
+scr_main equ    $3fa700 main screen buffer, 512x342, 64 bytes a line
+scr_alt  equ    $3f2700 alternate screen buffer
+scr.llen equ    64      bytes per line
+scr.ylen equ    342     lines
+snd_main equ    $3ffd00 main sound buffer
+
+* Exception vectors
+exv_l1   equ    $64     level 1 autovector, the VIA
+exv_l2   equ    $68     level 2 autovector, the SCC
+exv_l7   equ    $7c     level 7 autovector, the programmer's switch
+
+        list

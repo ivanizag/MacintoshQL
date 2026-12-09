@@ -37,6 +37,7 @@ $018000-$01BFFF  QL I/O area, now RAM used as mailboxes:
 $020000-$39FFFF  QL screen 0/1, system variables, then RAM (~3.5 MB; a 640K setting
                  for old software that misbehaves above 1 MB)
 $3A0000-$3BFFFF  screen conversion tables (mode 4 and 8, two dither phases, 64K each)
+$210000-$3BFFFF  the stage: what the boot blocks load, before it moves to its place
 $3C0000-$3EFFFF  our hardware layer: code, shadow screen (32K), pristine copy of Minerva
 $3F2700/$3FA700  Mac screen buffers (alternate/main); $3FFD00 sound buffer
 ```
@@ -50,14 +51,27 @@ and the probe would find the same RAM again higher up.
 ### Loader
 Boot blocks with version byte `$44`, as in
 [cpm68kmac](https://github.com/ivanizag/cpm68kmac). The ROM runs them
-before mounting anything. They read the boot tracks through `.Sony` (or the
-SCSI boot driver of an `Apple_Driver` partition), loading Minerva, our
-hardware layer and the microdrive images into high memory. Then they mask
-interrupts, copy Minerva to `$0` and jump to its reset entry. They never
-return to the Mac ROM.
+before mounting anything. On a 4MB Plus it loads them at `$200000` (half of
+MemTop), with its stack just below. They read what follows them on the disk,
+through `.Sony` (or later the SCSI boot driver of an `Apple_Driver`
+partition), to the stage at `$210000`. Then they mask interrupts and jump to
+the first word read, the hardware layer's entry. They never return to the Mac
+ROM. The hardware layer copies itself to `$3C0000`, where it runs, and later
+puts Minerva at `$0`. [tools/mkdisk.py](tools/mkdisk.py) makes the diskette.
+
+A 4MB Plus spends about 27 seconds (machine time) testing its RAM before it
+reads the boot blocks.
 
 ### Our hardware layer
-Code of our own, resident at the top of RAM:
+Code of our own, resident at the top of RAM, in QMAC like Minerva
+([src/hal](src/hal)). Its code is position independent (QMAC defaults to
+PC-relative addressing). Its variables are at fixed addresses, `hal_base`
+plus offsets from [src/inc/hal](src/inc/hal), the way QDOS keeps its system
+variables. The start of that block is a status block that tests and
+debuggers read: the counters, and the record of any unexpected exception.
+Nothing refers to a label by its absolute address. QLINK would put a run-time
+relocation table over the start of the image, and `qlmake.py --pic` fails
+the build on QMAC's warning 5F to keep it from happening.
 
 - **Interrupts.** We own the vectors. VIA = level 1, SCC = level 2, the
   programmer's switch = level 4 (a monitor). VIA Timer 1 gives QDOS its
@@ -150,12 +164,18 @@ Things learnt on the way:
 - QMAC writes its object files as type 2. On a host folder, sQLux keeps
   that type as a Q-emulator header in front of the file, which must be
   removed before concatenating libraries.
-- QLINK waits for a key when it finds errors, so the link run has a short
-  timeout.
+- QMAC and QLINK wait for a key when they find errors. qlmake watches the
+  log and stops sQLux as soon as it reports errors.
+- QLINK's `OFFSET` links at an address other than 0. QMAC's default is
+  PC-relative, so code assembles position independent unless asked
+  otherwise.
 
 ## Testing
 
-Go tests import izmac as a package (`replace ../izmac`). Its CPU is cycle
+Go tests import izmac as a package (`replace ../izmac`), in
+[tests](tests): `go test ./tests/` after `./dmake`. They take the Plus ROM
+from `MACPLUS_ROM` or `~/.cache/macql/macplus.rom`, downloading it there the
+first time. Its CPU is cycle
 exact, but it doesn't model the bus contention of video and sound, so the
 timings it gives are optimistic. Keep margins.
 
@@ -202,8 +222,10 @@ Bus contention will not be modelled.
 ## Phases
 
 1. ✅ Toolchain: build container, unmodified Minerva rebuilt byte for byte.
-2. Bare metal on izmac: boot blocks, takeover, vectors, the Mac screen,
-   the 50 Hz timer; the Go test harness; the first izmac pull request.
+2. ✅ Bare metal on izmac: boot blocks, takeover, vectors, the Mac screen,
+   the 50 Hz timer; the Go test harness (`go test ./tests/`); izmac
+   [#55](https://github.com/ivanizag/izmac/pull/55) (LoadAt, StartAt, step
+   hook).
 3. Minerva boots to the F1/F2 screen: IPC stubbed, screen converter.
 4. Keyboard → SuperBASIC; KEYROW, RTC, BEEP.
 5. Microdrive images in RAM; then saving to SCSI.

@@ -1,0 +1,38 @@
+* The hardware layer of MacintoshQL: where it is and its status block
+*
+* Its code is position independent, PC relative. Nothing refers to a label
+* by its absolute address: QLINK would put a run time relocation table over
+* the start of the image. What has to be at a known address, its variables,
+* is at hal_base plus an offset from the block below, as QDOS keeps its
+* system variables.
+        nolist
+
+hal_base equ    $3c0000 where the hardware layer is linked and runs
+hal_stak equ    hal_base        its supervisor stack grows down from here
+* On a 4MB Plus the ROM loads the boot blocks at $200000, half of MemTop, with
+* its stack right under them: the stage goes above them, and what is loaded
+* there can reach up to hal_base.
+stage    equ    $210000 where the boot blocks load what follows them
+
+* The status block, at hal_base+hs_xxxx, for the tests and the debugger.
+* Its layout does not change without changing hs.vers.
+hs.magic equ    $4d514c48       'MQLH'
+hs.vers  equ    1
+        offset  0
+hs_entry ds.w   2       bra.l to the entry
+hs_magic ds.l   1       'MQLH'
+hs_size  ds.l   1       bytes of the hardware layer, as loaded (filled by mkdisk)
+hs_vers  ds.l   1       layout of this block
+hs_tick  ds.l   1       50Hz ticks, from VIA timer 1
+hs_vbl   ds.l   1       vertical blankings
+hs_secs  ds.l   1       one second interrupts
+hs_spur  ds.l   1       interrupts nobody asked for (level 2 to 6)
+hs_xvec  ds.w   1       vector number of an unexpected exception, 0 if none
+hs_xsr   ds.w   1       its saved status register
+hs_xpc   ds.l   1       its saved program counter
+hs_xreg  ds.l   16      d0-d7/a0-a7 when it happened (a7 in the handler)
+* private to the hardware layer from here on
+hv_frac  ds.b   1       which of the five timer 1 periods comes next
+         ds.b   1
+hs_end
+        list

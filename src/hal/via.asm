@@ -1,0 +1,73 @@
+* The VIA: the 50Hz tick, the vertical blanking and the one second interrupt
+*
+* QDOS runs on a 50Hz frame interrupt. VIA timer 1, free running, gives it:
+* the E clock is 783360Hz, so a tick is 15667.2 E cycles. A free running
+* 6522 counts latch+2 cycles a period, so four periods with the latch at
+* 15665 and one at 15666 make 78336 cycles, five ticks to the cycle, and the
+* tick never drifts from the machine's clock. The latch for the next period
+* is written in each interrupt; writing the latch does not restart the count.
+
+        xdef    hal_via,hal_l1
+
+        include 'dev7_mql_inc_mac'
+        include 'dev7_mql_inc_hal'
+
+        section hal
+
+t1.short equ    15665           latch for 15667 cycles
+t1.long  equ    15666           latch for 15668 cycles, one tick in five
+
+hal_via
+        move.b  #$7f,via_ier    no VIA interrupts while we set it
+        move.b  #$7f,via_ifr    and none pending
+        lea     scc_brd,a0      no SCC interrupts at all: the ROM had the
+        tst.b   (a0)            mouse on them. A read resets the pointer,
+        move.b  #9,scc_bwr      then WR9 = 0 turns the master interrupt
+        clr.b   scc_bwr         enable off for both channels
+        move.b  via_acr,d0
+        and.b   #255-via.acrt1,d0
+        or.b    #via.t1fr,d0
+        move.b  d0,via_acr      timer 1 free running
+        clr.b   hal_base+hv_frac
+        move.b  #t1.short&255,via_t1cl
+        move.b  #t1.short>>8,via_t1ch   starts timer 1
+        move.b  #1<<via..set!1<<via..t1!1<<via..ca1!1<<via..ca2,via_ier
+        rts
+
+* Level 1 autovector: whatever the VIA has to say
+hal_l1
+        movem.l d0/a0,-(sp)
+        lea     hal_base,a0
+        move.b  via_ifr,d0
+        and.b   via_ier,d0      only what we asked for
+        btst    #via..t1,d0
+        beq.s   not_t1
+        move.b  #1<<via..t1,via_ifr
+        addq.l  #1,hs_tick(a0)
+        addq.b  #1,hv_frac(a0)  the latch for the period after this one
+        cmp.b   #4,hv_frac(a0)
+        bne.s   short
+        move.b  #t1.long&255,via_t1ll
+        move.b  #t1.long>>8,via_t1lh
+        bra.s   not_t1
+short
+        bcs.s   setshort
+        clr.b   hv_frac(a0)
+setshort
+        move.b  #t1.short&255,via_t1ll
+        move.b  #t1.short>>8,via_t1lh
+not_t1
+        btst    #via..ca1,d0
+        beq.s   not_vbl
+        move.b  #1<<via..ca1,via_ifr
+        addq.l  #1,hs_vbl(a0)
+not_vbl
+        btst    #via..ca2,d0
+        beq.s   not_sec
+        move.b  #1<<via..ca2,via_ifr
+        addq.l  #1,hs_secs(a0)
+not_sec
+        movem.l (sp)+,d0/a0
+        rte
+
+        end

@@ -1,0 +1,4 @@
+offset $3c0000
+input dev7_mql_hal_start_rel
+input dev7_mql_hal_vectors_rel
+input dev7_mql_hal_via_rel
