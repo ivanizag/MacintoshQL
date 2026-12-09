@@ -3,12 +3,16 @@
 * Its code is position independent, PC relative. Nothing refers to a label
 * by its absolute address: QLINK would put a run time relocation table over
 * the start of the image. What has to be at a known address, its variables,
-* is at hal_base plus an offset from the block below, as QDOS keeps its
-* system variables.
+* is at hal_base plus an offset from the blocks below, as QDOS keeps its
+* system variables: the status block at the start of the image, and the
+* private variables further up, at hal_base+$7000, cleared at the start.
         nolist
 
 * Memory, from the top of the QL's RAM up
-ql_top   equ    $380000 top of the QL's RAM, given to Minerva at reset
+ql_top   equ    $228000 top of the QL's RAM, given to Minerva at reset
+md_base  equ    $22a570 the eight microdrive images, md.len each
+md.len   equ    255*686   255 sectors in the QLay format
+md.drivs equ    8
 cv_tabs  equ    $380000 conversion tables, 64K each:
 cv_m4p0  equ    $380000   mode 4, even Mac lines
 cv_m4p1  equ    $390000   mode 4, odd Mac lines
@@ -20,8 +24,9 @@ ql_shad  equ    $3e0000 shadow of the QL screen, 32K
 hal_stak equ    $3ec000 the hardware layer's own stack, before Minerva runs
 
 * On a 4MB Plus the ROM loads the boot blocks at $200000, half of MemTop, with
-* its stack right under them: the stage goes above them, and what is loaded
-* there can reach up to ql_top.
+* its stack right under them: the stage goes above them. What is loaded there
+* reaches up to $2d8000 at most, a whole diskette; the microdrive images in it
+* are moved up to their places, the last first.
 stage    equ    $210000 where the boot blocks load what follows them
 
 * The QL screen goes in the middle of the Mac's, 43 lines from the top
@@ -37,7 +42,7 @@ ql.reset equ    ql_top!%00001   memory up to ql_top, quick reset, wait F1-F4
 * The status block, at hal_base+hs_xxxx, for the tests and the debugger.
 * Its layout does not change without changing hs.vers.
 hs.magic equ    $4d514c48       'MQLH'
-hs.vers  equ    3
+hs.vers  equ    4
         offset  0
 hs_entry ds.w   2       bra.l to the entry
 hs_magic ds.l   1       'MQLH'
@@ -56,7 +61,14 @@ hs_xreg  ds.l   16      d0-d7/a0-a7 when it happened (a7 in the handler)
 hs_ipcn  ds.l   1       IPC commands received
 hs_lines ds.l   1       QL screen lines converted
 hs_keys  ds.l   1       key transitions from the keyboard
-* private to the hardware layer from here on
+hs_gaps  ds.l   1       microdrive gap interrupts given to Minerva
+hs_mdv   ds.l   md.drivs where the image of each drive is in what was loaded,
+*                       0 for none (filled by mkdisk)
+hs_end
+
+* The private variables, at hal_base+hv_xxxx
+hv.base  equ    $7000
+        offset  hv.base
 hv_frac  ds.b   1       which of the five timer 1 periods comes next
 hv_mc    ds.b   1       the display control register as last converted
 hv_line  ds.w   1       the next QL screen line to look at
@@ -99,7 +111,12 @@ hv_kbst  ds.b   1       0 idle, 1 sending a command, 2 waiting for the answer
 hv_kbcmd ds.b   1       the command sent
 hv_kbpre ds.b   1       the keypad prefix came
 hv_kbto  ds.b   1       ticks left to answer
-hs_end
+* the microdrives
+hv_mdhd  ds.b   md.drivs the slot under the head of each drive
+hv_mdblk ds.b   md.drivs the head is between a sector's header and its block
+hv_t2on  ds.b   1       timer 2 is giving gap interrupts
+         ds.b   1
+hv_end
 
 * What Minerva uses of ours, at fixed addresses
 hj_clock equ    $f8     long: the QL's clock, seconds from 1961
@@ -109,6 +126,11 @@ hal_intr equ    hal_base+hj_intr
 hj_ipc   equ    $100    entry that replaces Minerva's ip_rdwr
 hal_ipc  equ    hal_base+hj_ipc
 hj_reset equ    $104    entry that replaces the reset instruction, d1 as at 390
+hj_mdsec equ    $108    entries that replace the microdrive tape primitives:
+hj_mdrd  equ    $10c      md_sectr, md_read, md_verin, md_write, md_formt
+hj_mdvr  equ    $110
+hj_mdwr  equ    $114
+hj_mdfmt equ    $118
 
 * Minerva's display control register, in RAM
 mc_stat  equ    $18063

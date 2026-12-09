@@ -1,5 +1,5 @@
---- a/ss/int2.asm	2026-12-09 14:09:03.823963021 +0100
-+++ b/ss/int2.asm	2026-12-09 14:09:59.860084320 +0100
+--- a/ss/int2.asm	2026-12-09 18:17:25.839366244 +0100
++++ b/ss/int2.asm	2026-12-09 18:17:25.848813157 +0100
 @@ -12,6 +12,8 @@
  
          section ss_int2
@@ -9,7 +9,17 @@
  regsone reg     d7/a5-a6        a data reg, a5, and base of sys_var
  regstwo reg     d0-d6/a0-a4     the rest
  
-@@ -49,7 +51,10 @@
+@@ -32,8 +34,7 @@
+ no_op
+         moveq   #-1-pc.maskg-pc.intrg,d7
+         and.b   sv_pcint(a6),d7 temporarily mask gap interrupt
+-        addq.b  #pc.intrg,d7    clear this interrupt
+-        move.b  d7,pc_intr-pc_mctrl(a3)
++        bclr    #0,hal_intr     MacintoshQL: clear the gap interrupt
+         clr.b   d7              next reset the gap mask to normal
+         bra.s   clearint        generate an interrupt if gap is already there
+ 
+@@ -49,7 +50,10 @@
  
          lea     pc_mctrl,a3
          assert  pc_mctrl,pc_intr-1
@@ -21,7 +31,7 @@
          assert  1<<4,pc.intre,pc.intrf<<1
          lsl.b   #4,d7           check for external or frame interrupts
          bcs.s   exint
-@@ -109,9 +114,7 @@
+@@ -109,9 +113,7 @@
          moveq   #1,d3           just one poll since last time!!
          moveq   #sv_plist-sv_i2lst,d4 set offset of poll list from int 2 list
          jsr     ss_tlist(pc)    scan the list

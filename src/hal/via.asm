@@ -7,6 +7,8 @@
 * tick never drifts from the machine's clock. The latch for the next period
 * is written in each interrupt; writing the latch does not restart the count.
 *
+* While a microdrive runs, timer 2 gives Minerva its gap interrupts.
+*
 * With Minerva running, each tick becomes its frame interrupt: the frame bit
 * goes up in hal_intr, where our Minerva looks for it, and the interrupt goes
 * on to Minerva's level 2 entry, with the frame the processor stacked, so Minerva's rte returns from it. The
@@ -25,6 +27,11 @@
 
 t1.short equ    15665           latch for 15667 cycles
 t1.long  equ    15666           latch for 15668 cycles, one tick in five
+t2.gap   equ    1567            2ms from one microdrive sector to the next
+sv_pcint equ    $28035          Minerva's copy of its interrupt masks
+pc..mskg equ    5               the gap interrupt is enabled
+pc.intrf equ    1<<3            the frame interrupt, in hal_intr
+pc.intrg equ    1<<0            the gap interrupt
 
 hal_via
         move.b  #$7f,via_ier    no VIA interrupts while we set it
@@ -42,21 +49,32 @@ hal_via
         move.b  #t1.short>>8,via_t1ch   starts timer 1
         bsr     hal_kbin
         jsr     hal_sini
-        move.b  #1<<via..set!1<<via..t1!1<<via..ca1!1<<via..ca2!1<<via..sr,via_ier
+        sf      hal_base+hv_t2on
+        move.b  #1<<via..set!1<<via..t1!1<<via..t2!1<<via..ca1!1<<via..ca2!1<<via..sr,via_ier
         rts
 
 * Level 1 autovector: whatever the VIA has to say
 hal_l1
         movem.l d0-d2/a0,-(sp)
         lea     hal_base,a0
-        moveq   #0,d2           no frame for Minerva yet
+        moveq   #0,d2           no interrupts for Minerva yet
         move.b  via_ifr,d0
         and.b   via_ier,d0      only what we asked for
         btst    #via..t1,d0
         beq.s   not_t1
         move.b  #1<<via..t1,via_ifr
         addq.l  #1,hs_tick(a0)
-        moveq   #1,d2
+        moveq   #pc.intrf,d2
+        tst.b   hv_t2on(a0)
+        bne.s   t2run
+        tst.l   hv_qli2(a0)
+        beq.s   t2run           no Minerva
+        btst    #pc..mskg,sv_pcint
+        beq.s   t2run
+        st      hv_t2on(a0)     Minerva wants gaps: a drive is running
+        move.b  #t2.gap&255,via_t2cl
+        move.b  #t2.gap>>8,via_t2ch
+t2run
         movem.l d0-d1,-(sp)
         jsr     hal_kbtk        the keyboard's watchdog
         movem.l (sp)+,d0-d1
@@ -73,6 +91,20 @@ setshort
         move.b  #t1.short&255,via_t1ll
         move.b  #t1.short>>8,via_t1lh
 not_t1
+        btst    #via..t2,d0
+        beq.s   not_t2
+        move.b  #1<<via..t2,via_ifr
+        btst    #pc..mskg,sv_pcint
+        bne.s   gap
+        sf      hv_t2on(a0)     the drive has stopped
+        bclr    #0,hal_intr
+        bra.s   not_t2
+gap
+        or.b    #pc.intrg,d2    the gap before the next sector
+        addq.l  #1,hs_gaps(a0)
+        move.b  #t2.gap&255,via_t2cl
+        move.b  #t2.gap>>8,via_t2ch
+not_t2
         btst    #via..sr,d0
         beq.s   not_sr
         movem.l d0-d1,-(sp)
@@ -107,7 +139,7 @@ not_vbl
         beq.s   done
         move.l  hv_qli2(a0),d0
         beq.s   done            no Minerva: the tick is just counted
-        bset    #3,hal_intr     a frame interrupt for Minerva
+        or.b    d2,hal_intr     the interrupts for Minerva
         move.l  12(sp),a0       a0 as it was
         move.l  d0,12(sp)       Minerva's level 2 entry over it, for the rts
         movem.l (sp)+,d0-d2

@@ -33,18 +33,20 @@ $000000-$00BFFF  Minerva, patched (could grow up to $17FFF if the ROM port is le
 $00C000-$00FFFF  our QL driver ROM, found by Minerva's ROM-port scan ($4AFB0001)
 $018000-$01BFFF  QL I/O area, now plain RAM. Minerva's writes land there harmlessly;
                    $18063 display control is read at each VBL (mode 4/8, screen 0/1)
-$020000-$37FFFF  QL screen 0/1, system variables, then RAM (3456K; a 640K setting
+$020000-$227FFF  QL screen 0/1, system variables, then RAM (2080K; a 640K setting
                  for old software that misbehaves above 1 MB)
-$210000-$37FFFF  the stage: what the boot blocks load, before it moves to its place
+$22A570-$37FFFF  the eight microdrive images, QLay format, 174 930 bytes each
+$210000-$2D7FFF  the stage: what the boot blocks load, before it moves to its place
 $380000-$3BFFFF  screen conversion tables (mode 4 and 8, two dither phases, 64K each)
 $3C0000-$3CFFFF  our hardware layer; its status block and the words Minerva uses at
-                 the start ($3C00F8 the clock, $3C00FC pending interrupts, $3C0100 IPC)
+                 the start ($3C00F8 the clock, $3C00FC pending interrupts, from
+                 $3C0100 the entries Minerva jumps to); private variables at $3C7000
 $3D0000-$3DBFFF  pristine copy of Minerva
 $3E0000-$3E7FFF  shadow of the QL screen; $3EC000 our stack before Minerva runs
 $3F2700/$3FA700  Mac screen buffers (alternate/main); $3FFD00 sound buffer
 ```
 
-Minerva's RAM sizing is clamped to `$380000` by a patch. It probes only up
+Minerva's RAM sizing is clamped to `$228000` by a patch. It probes only up
 to there, so it never reaches the hardware layer, the Mac's screen, or the
 ROM above 4MB. The "take the upper limit as gospel" reset flag stays free for
 its QL use (the 128K mode).
@@ -122,12 +124,11 @@ and `inc/mc` (`mc_stat`). Every file that uses them is listed below:
 
 | Area | Files | Change |
 |---|---|---|
-| Reset, RAM test | `ss/ramt.asm`, `ss/init.asm` | RAM top clamped to `$380000`, so the reset flags keep their QL meaning (SuperBASIC compares them after F1/F2 and resets when they differ); the random seed from our clock. `ss/init.asm`'s ZX8302 writes land in RAM, harmlessly |
-| Microdrives, for now | `dd/mdvop.asm` | Opening a file says "not found" at once: without gap interrupts the server would wait for ever. Goes in phase 5 |
+| Reset, RAM test | `ss/ramt.asm`, `ss/init.asm` | RAM top clamped to `$228000`, so the reset flags keep their QL meaning (SuperBASIC compares them after F1/F2 and resets when they differ); the random seed from our clock. `ss/init.asm`'s ZX8302 writes land in RAM, harmlessly |
 | Level-2 interrupt | `ss/int2.asm` | Pending interrupts read from our byte, not `pc_intr` (plain RAM, which Minerva's clearing writes would fill). Our VIA Timer 1 handler raises the frame bit and goes on into `ss_int2` with the processor's frame |
 | IPC | `ip/int.asm` | `ip_rdwr` jumps to our IPC emulation, which talks the 8049's bit protocol, so every caller (`MT.IPCOM` included) gets what a real IPC answers. Keys are queued on our side and read by Minerva's own `ip_kbrd` |
 | Serial | `ss/iser.asm`, `od/ser.asm`, `mt/baud.asm` | SCC |
-| Microdrives | `md/*`, `dd/mdvsc.asm` | RAM-backed images, see below |
+| Microdrives | `md/read.asm`, `md/write.asm`, `md/formt.asm` | Replaced whole (`minerva/replace`): jumps to our tape primitives, see below. The gap interrupt is cleared in our byte (`ss/int2.asm`) |
 | Network | `nd/phys.asm`, `od/net.asm` | Removed |
 | Display mode | `mt/dmode.asm` | Writes land in RAM; our VBL code reads `$18063` |
 | Clock | `mt/rclck.asm` | Reads and sets our clock longword |
@@ -145,14 +146,21 @@ stays untouched, and `./dmake verify-minerva` still rebuilds the release.
 ### Microdrives backed by RAM
 The directory driver (`dd/`) and `md_serve`, the server that runs as
 sectors pass under the head, stay as they are. They keep the map, medium
-names and slave blocks. Only the physical primitives (`md_sectr`,
-`md_read`, `md_write`, `md_verin`, `md_formt`) are replaced, with copies to
-and from a `.mdv` image in RAM (255 sectors of 686 bytes, the MiSTer/sQLux
-format). The tape passing the head is simulated by feeding `md_serve`
-several sectors per poll. Up to eight images stay resident.
+names and slave blocks. Only the tape primitives (`md_sectr`, `md_read`,
+`md_verin`, `md_write`, `md_formt`) are replaced
+([src/hal/mdv.asm](src/hal/mdv.asm)). They work on an image in RAM, in the
+QLay `.mdv` format MAME also reads: 255 slots of 686 bytes, each with its
+preambles, header, block and checksums as on tape. Each drive's head is a
+slot number, plus whether it sits between a header and its block. While
+Minerva has gap interrupts enabled (`sv_pcint`), VIA timer 2 gives one every
+2 ms, a sector each, so a revolution takes half a second instead of seven.
+All eight drives have a place; a drive whose tape has no sectors is a drive
+with no cartridge. FORMAT writes a whole tape at once: sector 0 (the map),
+then 253 down to 1, and one empty slot for the splice.
 
-Images load at boot. At first, changes are lost at reset. Then they are
-written back to a SCSI partition through our 5380 driver.
+Images load at boot from the diskette (`MDV="1=a.mdv 2=b.mdv" ./dmake`, up to
+four fit). For now, changes are lost at reset. Next they are written back to
+a SCSI disk through our 5380 driver.
 
 ## Building
 

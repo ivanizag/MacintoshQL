@@ -20,7 +20,7 @@ import (
 const (
 	// what Minerva uses of the hardware layer's, src/inc/hal
 	halClock = halBase + 0xf8
-	qlTop    = 0x380000
+	qlTop    = 0x228000
 	qlYtop   = 43
 
 	// the QL

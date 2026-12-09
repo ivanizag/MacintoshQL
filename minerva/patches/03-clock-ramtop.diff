@@ -46,13 +46,13 @@
          move.l  (a0),d2         fetch time
          cmp.l   (a0),d2         has it changed?
 --- a/ss/ramt.asm	2026-12-09 14:16:12.078706972 +0100
-+++ b/ss/ramt.asm	2026-12-09 17:48:31.934583137 +0100
++++ b/ss/ramt.asm	2026-12-09 18:17:25.848888267 +0100
 @@ -11,6 +11,8 @@
  
  ii.raw  equ     $170    use vector to get to i2c code
  
 +hal_clock equ   $3c00f8 MacintoshQL: the clock, in the hardware layer
-+ql_top  equ     $380000 MacintoshQL: the top of the QL's RAM
++ql_top  equ     $228000 MacintoshQL: the top of the QL's RAM
  magic   equ     $5c     where we get a magic, odd longword to check with a5
  scr1    equ     $20000  first screen address
  scr2    equ     $28000  dual screen address

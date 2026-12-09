@@ -55,6 +55,7 @@ var keyNames = map[rune][]string{
 	'(': {"Shift", "9"}, ')': {"Shift", "0"}, '"': {"Shift", "Quote"},
 	'=': {"Equal"}, '+': {"Shift", "Equal"}, '-': {"Minus"}, ':': {"Shift", "Semicolon"},
 	'_': {"Shift", "Minus"}, '$': {"Shift", "4"}, '*': {"Shift", "8"},
+	'#': {"Shift", "3"}, ';': {"Semicolon"}, '!': {"Shift", "1"},
 }
 
 // typeText types text on the keyboard, a key at a time

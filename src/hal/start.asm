@@ -8,6 +8,7 @@
 
         xdef    hal_head
         xref    hal_vecs,hal_via,hal_l1,hal_tabs,hal_ipcrw,hal_scrin,hal_rtc
+        xref    hal_mdsec,hal_mdrd,hal_mdvr,hal_mdwr,hal_mdfmt
 
         include 'dev7_mql_inc_mac'
         include 'dev7_mql_inc_hal'
@@ -22,13 +23,18 @@ hal_head
         dc.l    hs.vers         hs_vers
         dc.l    0               hs_qlrom, filled in by mkdisk
         dc.l    0               hs_qllen, filled in by mkdisk
-        dcb.b   hs_end-hs_tick,0 the counters and the variables
+        dcb.b   hs_end-hs_tick,0 the counters and the image table
         dcb.b   hj_clock-hs_end,0
         dcb.b   hj_intr-hj_clock,0 hj_clock
         dcb.b   hj_ipc-hj_intr,0 hj_intr
 * The entries Minerva calls
         bra.l   hal_ipcrw       hj_ipc
         bra.l   reset           hj_reset
+        bra.l   hal_mdsec       hj_mdsec
+        bra.l   hal_mdrd        hj_mdrd
+        bra.l   hal_mdvr        hj_mdvr
+        bra.l   hal_mdwr        hj_mdwr
+        bra.l   hal_mdfmt       hj_mdfmt
 
 entry
         move.w  #$2700,sr
@@ -44,6 +50,11 @@ copy
 copyin
         subq.l  #1,d0
         bcc.s   copy
+        lea     hal_base+hv.base,a1 clear the private variables
+        move.w  #(hv_end-hv.base)/2-1,d0
+clrvars
+        clr.w   (a1)+
+        dbra    d0,clrvars
         move.l  a2,hal_base+hv_stage
         lea     start(pc),a0    on to the copy: where start is in it
         lea     hal_head(pc),a1
@@ -61,10 +72,11 @@ start
         move.l  hv_stage(a5),a0 keep Minerva where nothing will touch it
         add.l   hs_qlrom(a5),a0
         lea     ql_rom,a1
-        bsr.s   copylen
+        bsr.l   copylen
+        bsr.s   mdvload         the microdrive images to their places
         jsr     hal_tabs        the screen conversion tables
         jsr     hal_scrin       and the screen refresh
-        bra.s   qlstart
+        bra.l   qlstart
 
 * Without Minerva: count the interrupts and wait
 alone
@@ -73,6 +85,57 @@ alone
 idle
         stop    #$2000
         bra.s   idle
+
+* The microdrive images: each one loaded to its place, the last first, as
+* each place is above where the image was loaded; then the places of the
+* drives with none cleared, which is a drive with no cartridge
+mdvload
+        moveq   #md.drivs-1,d7
+mdvimg
+        move.w  d7,d0
+        lsl.w   #2,d0
+        lea     hs_mdv(a5),a0
+        move.l  0(a0,d0.w),d1
+        beq.s   mdvnext
+        move.l  hv_stage(a5),a0
+        add.l   d1,a0
+        bsr.s   mdvplace
+        add.l   #md.len,a0      from the end, backwards
+        add.l   #md.len,a1
+        move.l  #md.len/2-1,d0
+mdvback
+        move.w  -(a0),-(a1)
+        subq.l  #1,d0
+        bcc.s   mdvback
+mdvnext
+        dbra    d7,mdvimg
+        moveq   #md.drivs-1,d7
+mdvempty
+        move.w  d7,d0
+        lsl.w   #2,d0
+        lea     hs_mdv(a5),a0
+        tst.l   0(a0,d0.w)
+        bne.s   mdvfull
+        bsr.s   mdvplace
+        move.l  #md.len/2-1,d0
+mdvclr
+        clr.w   (a1)+
+        subq.l  #1,d0
+        bcc.s   mdvclr
+mdvfull
+        dbra    d7,mdvempty
+        rts
+
+* The place of the image of drive d7+1, into a1
+mdvplace
+        lea     md_base,a1
+        move.w  d7,d0
+        bra.s   mdvpin
+mdvplp
+        add.l   #md.len,a1
+mdvpin
+        dbra    d0,mdvplp
+        rts
 
 * Copy d0 bytes from a0 to a1, longs, rounded up
 copylen

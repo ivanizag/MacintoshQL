@@ -20,20 +20,24 @@ $(B)/hal/hal.bin: tools/qlmake.py $(SRC)
 	$(QLMAKE) --tree mql=src --link dev7_mql_hal_link --pic --work $(B)/hal --out $@
 
 # Minerva for the Mac: its sources with our patches (minerva/patches)
-PATCHES = $(sort $(wildcard minerva/patches/*.diff))
+# and whole files of ours in place of some of theirs (minerva/replace)
+PATCHES  = $(sort $(wildcard minerva/patches/*.diff))
+REPLACED = $(shell find minerva/replace -type f)
 
-$(MQL_ROM): tools/qlmake.py $(PATCHES) $(shell find $(MINERVA_SRC) -type f -not -path '*/.git/*')
+$(MQL_ROM): tools/qlmake.py $(PATCHES) $(REPLACED) $(shell find $(MINERVA_SRC) -type f -not -path '*/.git/*')
 	rm -rf $(B)/mqlrom/src
 	mkdir -p $(B)/mqlrom/src
 	cp -r $(MINERVA_SRC)/. $(B)/mqlrom/src
 	rm -rf $(B)/mqlrom/src/.git
 	for p in $(PATCHES); do patch -s -p1 -d $(B)/mqlrom/src < $$p || exit 1; done
+	cp -r minerva/replace/. $(B)/mqlrom/src
 	$(QLMAKE) --tree m=$(B)/mqlrom/src --link dev7_m_rom_link \
 	    --param english --pad 0xc000 --work $(B)/mqlrom/work --out $@
 
 # the boot diskette
-$(B)/macql.dsk: tools/mkdisk.py $(B)/loader/boot.bin $(B)/hal/hal.bin $(MQL_ROM)
-	python3 tools/mkdisk.py $(B)/loader/boot.bin $(B)/hal/hal.bin $(MQL_ROM) $@
+# MDV = 1=path/to/image.mdv 2=... puts microdrive images on it
+$(B)/macql.dsk: tools/mkdisk.py $(B)/loader/boot.bin $(B)/hal/hal.bin $(MQL_ROM) $(foreach m,$(MDV),$(word 2,$(subst =, ,$(m))))
+	python3 tools/mkdisk.py $(foreach m,$(MDV),--mdv $(m)) $(B)/loader/boot.bin $(B)/hal/hal.bin $(MQL_ROM) $@
 
 # the diskette with the hardware layer alone, no QL
 $(B)/halonly.dsk: tools/mkdisk.py $(B)/loader/boot.bin $(B)/hal/hal.bin
