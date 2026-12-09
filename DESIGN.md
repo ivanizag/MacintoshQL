@@ -91,6 +91,15 @@ the build on QMAC's warning 5F to keep it from happening.
   programmer's switch = level 4 (a monitor). VIA Timer 1 gives QDOS its
   **50 Hz** frame interrupt: 783 360 Hz / 50 = 15 667.2 counts, with the
   fraction spread over ticks. The 60.15 Hz VBL paces the screen refresh.
+- **Splash screen.** As soon as it starts, the hardware layer draws what
+  MacintoshQL is on the Mac's screen: the name, a line on what it does,
+  the repository's address ([src/hal/splash.asm](src/hal/splash.asm)). It
+  stays while the microdrives are read and the tables built, about four
+  seconds, until the QL's screen covers it; it is drawn within the QL's
+  256 lines for that. The characters are the QL's: `tools/mkfont.py` copies
+  Minerva's primary font (`tb/f0.asm`) into `src/hal/font.asm`, since
+  Minerva isn't running yet. A version number goes there once there is a
+  release build.
 - **Screen.** Every 16-bit QL screen word becomes one Mac byte: mode 4 gives
   8 pixels, mode 8 gives 4 pixels at double width. A 64K lookup table per
   mode and per dither phase does the conversion,

@@ -25,7 +25,11 @@ KEYBOARDS = $(foreach k,us uk es de fr,keyboards/$(k).txt)
 src/hal/layouts.asm: tools/mkkeys.py $(KEYBOARDS)
 	python3 tools/mkkeys.py $(KEYBOARDS) > $@
 
-$(B)/hal/hal.bin: tools/qlmake.py $(SRC) src/hal/layouts.asm
+# the QL's characters for the splash screen, from Minerva's font
+src/hal/font.asm: tools/mkfont.py $(MINERVA_SRC)/tb/f0.asm
+	python3 tools/mkfont.py $(MINERVA_SRC)/tb/f0.asm > $@
+
+$(B)/hal/hal.bin: tools/qlmake.py $(SRC) src/hal/layouts.asm src/hal/font.asm
 	$(QLMAKE) --tree mql=src --link dev7_mql_hal_link --pic --work $(B)/hal --out $@
 
 # Minerva for the Mac: its sources with our patches (minerva/patches)

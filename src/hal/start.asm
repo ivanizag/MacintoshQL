@@ -8,7 +8,7 @@
 * microdrives all the same, and waits for interrupts instead.
 
         xdef    hal_head
-        xref    hal_vecs,hal_via,hal_l1,hal_tabs,hal_ipcrw,hal_scrin,hal_rtc
+        xref    hal_vecs,hal_via,hal_l1,hal_tabs,hal_ipcrw,hal_scrin,hal_rtc,hal_splash
         xref    hal_mdsec,hal_mdrd,hal_mdvr,hal_mdwr,hal_mdfmt,hal_mdload,hal_kbenc
 
         include 'dev7_mql_inc_mac'
@@ -71,6 +71,8 @@ start
         lea     hal_base,a5
         jsr     hal_vecs        our exception vectors, for now
         bsr.l   clrscr
+        jsr     hal_splash      what this is, while it loads
+        lea     hal_base,a5
         move.l  hs_qllen(a5),d0
         beq.s   alone
         move.l  hv_stage(a5),a0 keep Minerva where nothing will touch it
