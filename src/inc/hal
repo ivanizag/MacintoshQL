@@ -7,22 +7,44 @@
 * system variables.
         nolist
 
-hal_base equ    $3c0000 where the hardware layer is linked and runs
-hal_stak equ    hal_base        its supervisor stack grows down from here
+* Memory, from the top of the QL's RAM up
+ql_top   equ    $380000 top of the QL's RAM, given to Minerva at reset
+cv_tabs  equ    $380000 conversion tables, 64K each:
+cv_m4p0  equ    $380000   mode 4, even Mac lines
+cv_m4p1  equ    $390000   mode 4, odd Mac lines
+cv_m8p0  equ    $3a0000   mode 8, even Mac lines
+cv_m8p1  equ    $3b0000   mode 8, odd Mac lines
+hal_base equ    $3c0000 where the hardware layer runs, up to 64K
+ql_rom   equ    $3d0000 the pristine copy of Minerva, 48K
+ql_shad  equ    $3e0000 shadow of the QL screen, 32K
+hal_stak equ    $3ec000 the hardware layer's own stack, before Minerva runs
+
 * On a 4MB Plus the ROM loads the boot blocks at $200000, half of MemTop, with
 * its stack right under them: the stage goes above them, and what is loaded
-* there can reach up to hal_base.
+* there can reach up to ql_top.
 stage    equ    $210000 where the boot blocks load what follows them
+
+* The QL screen goes in the middle of the Mac's, 43 lines from the top
+ql_ytop  equ    43
+
+* Mac time to QL time: the Mac counts seconds from 1904, the QL from 1961
+ql.epoch equ    1798848000      seconds from 1904 to 1961
+
+* Minerva's reset: the magic it checks in a5, and the reset type in d1
+ql_magic equ    $5c     where Minerva keeps its magic longword
+ql.reset equ    ql_top!%00101   forced memory limit, quick reset, wait F1-F4
 
 * The status block, at hal_base+hs_xxxx, for the tests and the debugger.
 * Its layout does not change without changing hs.vers.
 hs.magic equ    $4d514c48       'MQLH'
-hs.vers  equ    1
+hs.vers  equ    2
         offset  0
 hs_entry ds.w   2       bra.l to the entry
 hs_magic ds.l   1       'MQLH'
 hs_size  ds.l   1       bytes of the hardware layer, as loaded (filled by mkdisk)
 hs_vers  ds.l   1       layout of this block
+hs_qlrom ds.l   1       where Minerva is in what was loaded (filled by mkdisk)
+hs_qllen ds.l   1       and its length, 0 for none (filled by mkdisk)
 hs_tick  ds.l   1       50Hz ticks, from VIA timer 1
 hs_vbl   ds.l   1       vertical blankings
 hs_secs  ds.l   1       one second interrupts
@@ -31,8 +53,41 @@ hs_xvec  ds.w   1       vector number of an unexpected exception, 0 if none
 hs_xsr   ds.w   1       its saved status register
 hs_xpc   ds.l   1       its saved program counter
 hs_xreg  ds.l   16      d0-d7/a0-a7 when it happened (a7 in the handler)
+hs_ipcn  ds.l   1       IPC commands received
+hs_lines ds.l   1       QL screen lines converted
 * private to the hardware layer from here on
 hv_frac  ds.b   1       which of the five timer 1 periods comes next
-         ds.b   1
+hv_mc    ds.b   1       the display control register as last converted
+hv_line  ds.w   1       the next QL screen line to look at
+hv_force ds.w   1       lines left to convert whether they changed or not
+hv_stage ds.l   1       where the boot blocks loaded us
+hv_qli2  ds.l   1       Minerva's level 2 interrupt entry
+hv_rtc   ds.l   1       the Mac's clock chip at the last second interrupt
+* the IPC
+hv_iph   ds.b   1       phase: 0 command, 1 parameters, 2 reply
+hv_ibits ds.b   1       bits of the command or the parameters received
+hv_icmd  ds.b   1       the command
+hv_ineed ds.b   1       parameter bits it takes
+hv_irlen ds.b   1       bits in the reply
+hv_irpos ds.b   1       bits of it sent
+hv_ipar  ds.l   2       the parameters, shifted in from the right
+hv_irep  ds.b   16      the reply, msb first
+hv_sound ds.l   2       the parameters of the last BEEP
+hv_rand  ds.w   1       the random number generator
+hv_keyrw ds.b   8       the QL keyboard matrix, a byte a row, keys held
+hv_kq    ds.b   16      the key queue: a nibble of modifiers, a key byte
+hv_kqn   ds.b   1       bytes in the queue
+hv_held  ds.b   1       the last key is still held
 hs_end
+
+* What Minerva uses of ours, at fixed addresses
+hj_clock equ    $f8     long: the QL's clock, seconds from 1961
+hal_clock equ   hal_base+hj_clock
+hj_intr  equ    $fc     byte: the pending level 2 interrupts, as pc_intr reads
+hal_intr equ    hal_base+hj_intr
+hj_ipc   equ    $100    entry that replaces Minerva's ip_rdwr
+hal_ipc  equ    hal_base+hj_ipc
+
+* Minerva's display control register, in RAM
+mc_stat  equ    $18063
         list

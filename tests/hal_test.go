@@ -1,7 +1,7 @@
 package tests
 
 /*
-The hardware layer running alone, started from the boot diskette: it takes
+The hardware layer running alone, started from a diskette without Minerva: it takes
 the machine over, keeps the 50Hz tick, counts the vertical blankings and the
 one second interrupts, and frames the screen. What it does is read from its
 status block, src/inc/hal.
@@ -20,16 +20,21 @@ const (
 	hsMagic = 4
 	hsSize  = 8
 	hsVers  = 12
-	hsTick  = 16
-	hsVbl   = 20
-	hsSecs  = 24
-	hsSpur  = 28
-	hsXvec  = 32
-	hsXsr   = 34
-	hsXpc   = 36
+	hsQlrom = 16
+	hsQllen = 20
+	hsTick  = 24
+	hsVbl   = 28
+	hsSecs  = 32
+	hsSpur  = 36
+	hsXvec  = 40
+	hsXsr   = 42
+	hsXpc   = 44
+	hsXreg  = 48
+	hsIpcn  = 112
+	hsLines = 116
 
 	halMagic   = 0x4d514c48 // 'MQLH'
-	halVersion = 1
+	halVersion = 2
 
 	scrMain = 0x3fa700
 	scrLine = 64
@@ -38,12 +43,21 @@ const (
 	// a 50Hz tick is 15667.2 cycles of the VIA's E clock, ten processor
 	// cycles each
 	cyclesPerTick = 156672
+	// the screen is 370 lines of 352 processor cycles, 60.15Hz
+	cyclesPerField = 370 * 352
 )
 
-// bootHal starts the diskette and runs until the hardware layer is up
+// bootHal starts the diskette without Minerva and runs until the hardware
+// layer is up
 func bootHal(t *testing.T) *izmac.Mac {
 	t.Helper()
-	m := newMac(t, bootDisk)
+	return bootDiskette(t, halDisk)
+}
+
+// bootDiskette starts a diskette and runs until the hardware layer is up
+func bootDiskette(t *testing.T, disk string) *izmac.Mac {
+	t.Helper()
+	m := newMac(t, disk)
 	// the ROM tests the 4MB before it reads the boot blocks, about 27
 	// seconds of the machine's time
 	for frame := 0; frame < 3000; frame++ {
@@ -96,13 +110,13 @@ func TestTheTickIsFiftyHertzToTheCycle(t *testing.T) {
 
 func TestTheVerticalBlankingAndTheSecondsAreCounted(t *testing.T) {
 	m := bootHal(t)
-	vbl0, secs0, frames0 := m.PeekLong(halBase+hsVbl), m.PeekLong(halBase+hsSecs), m.GetFrames()
+	vbl0, secs0, cycles0 := m.PeekLong(halBase+hsVbl), m.PeekLong(halBase+hsSecs), m.GetCycles()
 	m.RunFrames(600)
 	noException(t, m)
 	vbls := int64(m.PeekLong(halBase+hsVbl) - vbl0)
-	frames := int64(m.GetFrames() - frames0)
-	if vbls < frames-1 || vbls > frames+1 {
-		t.Errorf("%v vertical blankings in %v frames", vbls, frames)
+	fields := int64((m.GetCycles() - cycles0) / cyclesPerField)
+	if vbls < fields-1 || vbls > fields+1 {
+		t.Errorf("%v vertical blankings in %v fields", vbls, fields)
 	}
 	if secs := m.PeekLong(halBase+hsSecs) - secs0; secs < 9 || secs > 11 {
 		t.Errorf("%v one second interrupts in ten seconds", secs)

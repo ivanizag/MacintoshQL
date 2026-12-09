@@ -1,0 +1,21 @@
+--- a/ip/int.asm	2026-12-09 14:09:03.823463078 +0100
++++ b/ip/int.asm	2026-12-09 14:09:03.832720428 +0100
+@@ -16,6 +16,8 @@
+ 
+         section ip_int
+ 
++hal_ipc equ     $3c0100         MacintoshQL: the hardware layer's IPC entry
++
+ * Check out the IPC as one of the routines on the frame interrupt polling list.
+ * d0-d2/d4-d7/a0-a3 destroyed.
+ * d3 -ip - count of missed poll interrupts
+@@ -146,6 +148,9 @@
+ ip_cmd
+         ror.l   #4,d1           roll command to top nibble
+ ip_rdwr
++* MacintoshQL: there is no IPC on the Mac. The hardware layer emulates it, at
++* the other end of this same link, bit for bit (src/hal/ipc.asm).
++        jmp     hal_ipc
+         add.l   d1,d1           note lsb now zero
+         moveq   #%1100>>2,d0    forming write byte for first bit
+         roxl.b  #2,d0

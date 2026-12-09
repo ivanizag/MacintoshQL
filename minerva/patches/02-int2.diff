@@ -1,0 +1,34 @@
+--- a/ss/int2.asm	2026-12-09 14:09:03.823963021 +0100
++++ b/ss/int2.asm	2026-12-09 14:09:59.860084320 +0100
+@@ -12,6 +12,8 @@
+ 
+         section ss_int2
+ 
++hal_intr equ    $3c00fc         MacintoshQL: the pending interrupts
++
+ regsone reg     d7/a5-a6        a data reg, a5, and base of sys_var
+ regstwo reg     d0-d6/a0-a4     the rest
+ 
+@@ -49,7 +51,10 @@
+ 
+         lea     pc_mctrl,a3
+         assert  pc_mctrl,pc_intr-1
+-        move.w  (a3),d7         fetch the interrupt register to lsb (tigeftig)
++* MacintoshQL: there is no ZX8302, and pc_intr is plain RAM, which Minerva's
++* writes to clear the interrupts would fill with pending ones. The hardware
++* layer keeps the pending interrupts in a byte of its own instead.
++        move.b  hal_intr,d7     fetch the pending interrupts
+         assert  1<<4,pc.intre,pc.intrf<<1
+         lsl.b   #4,d7           check for external or frame interrupts
+         bcs.s   exint
+@@ -109,9 +114,7 @@
+         moveq   #1,d3           just one poll since last time!!
+         moveq   #sv_plist-sv_i2lst,d4 set offset of poll list from int 2 list
+         jsr     ss_tlist(pc)    scan the list
+-        moveq   #pc.intrf,d7    set to clear frame interrupt
+-        or.b    sv_pcint(a6),d7 fetch interrupt register value
+-        move.b  d7,pc_intr      and clear it
++        bclr    #3,hal_intr     MacintoshQL: clear the frame interrupt
+ nonred
+         movem.l (sp)+,regstwo
+         bra.s   is_sup          go see if we were in supervisor mode

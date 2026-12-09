@@ -32,6 +32,8 @@ const (
 
 	// bootDisk is the diskette ./dmake makes, from the tests directory
 	bootDisk = "../build/macql.dsk"
+	// halDisk has the hardware layer alone
+	halDisk = "../build/halonly.dsk"
 )
 
 var (

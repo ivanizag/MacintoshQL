@@ -1,0 +1,75 @@
+--- a/mt/rclck.asm	2026-12-09 14:16:12.078220419 +0100
++++ b/mt/rclck.asm	2026-12-09 14:16:12.088479997 +0100
+@@ -9,6 +9,11 @@
+ 
+         section mt_rclck
+ 
++* MacintoshQL: the clock is a longword of the hardware layer's, which counts
++* the seconds. On the QL, writes to $18002 and $18003 go to other registers,
++* which on the Mac would land on the clock.
++hal_clock equ   $3c00f8
++
+ * d0 -i o- trap value of d0 / 0
+ * d1 -i o- time to set or increment / current time
+ * d2/a0 destroyed
+@@ -32,30 +37,14 @@
+         bsr.s   ck_read         read it again until stable
+         add.l   d2,d1
+ set_ck
+-        sf      (a0)+           clear clock
+-
+-        moveq   #%11110111-256,d0 start incrementing at ms byte
+-set_byte
+-        rol.b   #1,d0
+-        rol.l   #8,d1
+-        moveq   #0,d2           can't dbra on byte - have to use word
+-        move.b  d1,d2           take ls byte of set value
+-        bra.s   end_inc
+-
+-inc_byte
+-        move.b  d0,(a0)         increment specified byte
+-end_inc
+-        dbra    d2,inc_byte     count increments
+-
+-        ror.b   #2,d0           next byte flag
+-        bmi.s   set_byte        if not just done %11111101, carry on
++        move.l  d1,(a0)         MacintoshQL: the clock is set by writing it
+         bra.s   exit
+ 
+ * d2 -  o- stable reading fom clock
+ * a0 destroyed
+ 
+ clock
+-        lea     pc_clock,a0     fetch clock address
++        lea     hal_clock,a0    MacintoshQL: fetch clock address
+ ck_read
+         move.l  (a0),d2         fetch time
+         cmp.l   (a0),d2         has it changed?
+--- a/ss/ramt.asm	2026-12-09 14:16:12.078706972 +0100
++++ b/ss/ramt.asm	2026-12-09 14:16:12.088585427 +0100
+@@ -11,6 +11,7 @@
+ 
+ ii.raw  equ     $170    use vector to get to i2c code
+ 
++hal_clock equ   $3c00f8 MacintoshQL: the clock, in the hardware layer
+ magic   equ     $5c     where we get a magic, odd longword to check with a5
+ scr1    equ     $20000  first screen address
+ scr2    equ     $28000  dual screen address
+@@ -222,7 +223,7 @@
+         move.l  a4,d6           finally do failing address
+         asr.l   #1,d5
+         bcc.s   sh_word
+-        lea     pc_clock+3,a0
++        lea     hal_clock+3,a0  MacintoshQL
+         moveq   #15,d0          hang on for 1/4 minute (gold card compat.)
+         add.b   (a0),d0
+ waste
+@@ -283,7 +284,7 @@
+         bcc.s   next_add        no, try for more
+ res_a5
+         moveq   #64,d1          (just in case clock bits are zero)
+-        or.w    pc_clock+2,d1
++        or.w    hal_clock+2,d1  MacintoshQL
+         lsl.w   #3,d1           2048 possible random starts
+         lsr.w   #1,d1
+         moveq   #0,d0           permanently zero

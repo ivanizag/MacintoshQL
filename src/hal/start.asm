@@ -2,11 +2,12 @@
 *
 * The boot blocks load it to the stage and jump to its first word, with the
 * interrupts masked. It copies itself to hal_base, where it is linked, and
-* goes on there: takes the vectors, sets the VIA, clears the screen and waits
-* for interrupts.
+* goes on there: keeps a pristine copy of Minerva, builds the screen
+* conversion tables, sets the VIA and starts the QL. Without a Minerva on the
+* disk it frames the screen and waits for interrupts instead.
 
         xdef    hal_head
-        xref    hal_vecs,hal_via
+        xref    hal_vecs,hal_via,hal_l1,hal_tabs,hal_ipcrw,hal_scrin,hal_rtc
 
         include 'dev7_mql_inc_mac'
         include 'dev7_mql_inc_hal'
@@ -19,12 +20,20 @@ hal_head
         dc.l    hs.magic        hs_magic
         dc.l    0               hs_size, filled in by mkdisk
         dc.l    hs.vers         hs_vers
-        dcb.b   hs_end-hs_tick,0 the counters and the exception record
+        dc.l    0               hs_qlrom, filled in by mkdisk
+        dc.l    0               hs_qllen, filled in by mkdisk
+        dcb.b   hs_end-hs_tick,0 the counters and the variables
+        dcb.b   hj_clock-hs_end,0
+        dcb.b   hj_intr-hj_clock,0 hj_clock
+        dcb.b   hj_ipc-hj_intr,0 hj_intr
+* The entries Minerva calls
+        bra.l   hal_ipcrw       hj_ipc
 
 entry
         move.w  #$2700,sr
         lea     hal_head(pc),a0 where we are now, the stage
         lea     hal_base,a1     where we run
+        move.l  a0,a2
         move.l  hs_size(a0),d0
         addq.l  #3,d0
         lsr.l   #2,d0           longs to copy
@@ -34,6 +43,7 @@ copy
 copyin
         subq.l  #1,d0
         bcc.s   copy
+        move.l  a2,hal_base+hv_stage
         lea     start(pc),a0    on to the copy: where start is in it
         lea     hal_head(pc),a1
         sub.l   a1,a0
@@ -42,13 +52,66 @@ copyin
 
 start
         lea     hal_stak,sp
-        jsr     hal_vecs        all the exception vectors
-        jsr     hal_via         the VIA: its interrupts and the 50Hz timer
-        bsr.s   clrscr
-        move.w  #$2000,sr       let the interrupts in
+        lea     hal_base,a5
+        jsr     hal_vecs        our exception vectors, for now
+        bsr.l   clrscr
+        move.l  hs_qllen(a5),d0
+        beq.s   alone
+        move.l  hv_stage(a5),a0 keep Minerva where nothing will touch it
+        add.l   hs_qlrom(a5),a0
+        lea     ql_rom,a1
+        bsr.s   copylen
+        jsr     hal_tabs        the screen conversion tables
+        jsr     hal_scrin       and the screen refresh
+        bra.s   qlstart
+
+* Without Minerva: count the interrupts and wait
+alone
+        jsr     hal_via
+        move.w  #$2000,sr
 idle
         stop    #$2000
         bra.s   idle
+
+* Copy d0 bytes from a0 to a1, longs, rounded up
+copylen
+        addq.l  #3,d0
+        lsr.l   #2,d0
+        bra.s   cpin
+cplp
+        move.l  (a0)+,(a1)+
+cpin
+        subq.l  #1,d0
+        bcc.s   cplp
+        rts
+
+* Start the QL: Minerva goes to address zero, with the interrupt vectors of
+* the Mac's chips pointing at us, its clock set from the Mac's, and in at its
+* reset entry with the reset type that gives it the memory we leave it.
+qlstart
+        lea     ql_rom,a0
+        sub.l   a1,a1
+        move.l  hs_qllen(a5),d0
+        bsr.s   copylen
+        move.l  exv_l2,hv_qli2(a5) the frame interrupt goes on to Minerva
+        lea     hal_l1(pc),a0
+        move.l  a0,exv_l1
+        lea     spur(pc),a0     nothing on level 2: the SCC is quiet
+        move.l  a0,exv_l2
+        jsr     hal_rtc
+        move.l  d0,hv_rtc(a5)
+        sub.l   #ql.epoch,d0
+        move.l  d0,hal_clock
+        clr.b   mc_stat
+        jsr     hal_via
+        move.l  ql_magic,a5     what Minerva's reset checks for
+        move.l  #ql.reset,d1
+        move.l  4,a0            Minerva's reset entry
+        jmp     (a0)
+
+spur
+        addq.l  #1,hal_base+hs_spur
+        rte
 
 * Clear the main screen to white and frame it, so a look shows we are here
 clrscr

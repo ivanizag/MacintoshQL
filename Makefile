@@ -5,7 +5,9 @@ MINERVA_SRC = third_party/minerva
 MINERVA_VER = 1.98j4
 B           = build
 
-all: minerva $(B)/macql.dsk
+all: minerva $(B)/macql.dsk $(B)/halonly.dsk
+
+MQL_ROM = $(B)/mqlrom/mqlrom.bin
 
 QLMAKE = python3 tools/qlmake.py
 SRC    = $(shell find src -type f)
@@ -17,8 +19,24 @@ $(B)/loader/boot.bin: tools/qlmake.py $(SRC)
 $(B)/hal/hal.bin: tools/qlmake.py $(SRC)
 	$(QLMAKE) --tree mql=src --link dev7_mql_hal_link --pic --work $(B)/hal --out $@
 
+# Minerva for the Mac: its sources with our patches (minerva/patches)
+PATCHES = $(sort $(wildcard minerva/patches/*.diff))
+
+$(MQL_ROM): tools/qlmake.py $(PATCHES) $(shell find $(MINERVA_SRC) -type f -not -path '*/.git/*')
+	rm -rf $(B)/mqlrom/src
+	mkdir -p $(B)/mqlrom/src
+	cp -r $(MINERVA_SRC)/. $(B)/mqlrom/src
+	rm -rf $(B)/mqlrom/src/.git
+	for p in $(PATCHES); do patch -s -p1 -d $(B)/mqlrom/src < $$p || exit 1; done
+	$(QLMAKE) --tree m=$(B)/mqlrom/src --link dev7_m_rom_link \
+	    --param english --pad 0xc000 --work $(B)/mqlrom/work --out $@
+
 # the boot diskette
-$(B)/macql.dsk: tools/mkdisk.py $(B)/loader/boot.bin $(B)/hal/hal.bin
+$(B)/macql.dsk: tools/mkdisk.py $(B)/loader/boot.bin $(B)/hal/hal.bin $(MQL_ROM)
+	python3 tools/mkdisk.py $(B)/loader/boot.bin $(B)/hal/hal.bin $(MQL_ROM) $@
+
+# the diskette with the hardware layer alone, no QL
+$(B)/halonly.dsk: tools/mkdisk.py $(B)/loader/boot.bin $(B)/hal/hal.bin
 	python3 tools/mkdisk.py $(B)/loader/boot.bin $(B)/hal/hal.bin $@
 
 # Minerva as released, rebuilt from its sources

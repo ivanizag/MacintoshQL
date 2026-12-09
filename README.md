@@ -11,6 +11,7 @@ runs `make` in it:
 
 ```
 ./dmake                    # build/macql.dsk, the boot diskette, and Minerva
+                           # (build/halonly.dsk has the hardware layer alone)
 ./dmake verify-minerva     # rebuild Minerva 1.98j4 and compare it with the release
 ```
 

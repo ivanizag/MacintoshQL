@@ -6,8 +6,17 @@
 * 15665 and one at 15666 make 78336 cycles, five ticks to the cycle, and the
 * tick never drifts from the machine's clock. The latch for the next period
 * is written in each interrupt; writing the latch does not restart the count.
+*
+* With Minerva running, each tick becomes its frame interrupt: the frame bit
+* goes up in hal_intr, where our Minerva looks for it, and the interrupt goes
+* on to Minerva's level 2 entry, with the frame the processor stacked, so Minerva's rte returns from it. The
+* vertical blanking refreshes the Mac's screen from the QL's, and the one
+* second interrupt moves the QL's clock on by the seconds the Mac's clock
+* chip moved on since the last one: one, unless interrupts were masked for
+* long enough to miss some, as Minerva does while it starts.
 
         xdef    hal_via,hal_l1
+        xref    hal_scr,hal_rtc
 
         include 'dev7_mql_inc_mac'
         include 'dev7_mql_inc_hal'
@@ -36,14 +45,16 @@ hal_via
 
 * Level 1 autovector: whatever the VIA has to say
 hal_l1
-        movem.l d0/a0,-(sp)
+        movem.l d0-d2/a0,-(sp)
         lea     hal_base,a0
+        moveq   #0,d2           no frame for Minerva yet
         move.b  via_ifr,d0
         and.b   via_ier,d0      only what we asked for
         btst    #via..t1,d0
         beq.s   not_t1
         move.b  #1<<via..t1,via_ifr
         addq.l  #1,hs_tick(a0)
+        moveq   #1,d2
         addq.b  #1,hv_frac(a0)  the latch for the period after this one
         cmp.b   #4,hv_frac(a0)
         bne.s   short
@@ -57,17 +68,40 @@ setshort
         move.b  #t1.short&255,via_t1ll
         move.b  #t1.short>>8,via_t1lh
 not_t1
-        btst    #via..ca1,d0
-        beq.s   not_vbl
-        move.b  #1<<via..ca1,via_ifr
-        addq.l  #1,hs_vbl(a0)
-not_vbl
         btst    #via..ca2,d0
         beq.s   not_sec
         move.b  #1<<via..ca2,via_ifr
         addq.l  #1,hs_secs(a0)
+        move.w  d0,-(sp)        the flags
+        jsr     hal_rtc
+        move.l  d0,d1
+        move.w  (sp)+,d0
+        sub.l   hv_rtc(a0),d1   seconds since the last time
+        add.l   d1,hv_rtc(a0)
+        add.l   d1,hal_clock    the QL's clock
 not_sec
-        movem.l (sp)+,d0/a0
+        btst    #via..ca1,d0
+        beq.s   not_vbl
+        move.b  #1<<via..ca1,via_ifr
+        addq.l  #1,hs_vbl(a0)
+        tst.l   hs_qllen(a0)
+        beq.s   not_vbl
+        movem.l d0-d7/a1-a6,-(sp)
+        jsr     hal_scr         refresh some of the Mac's screen
+        movem.l (sp)+,d0-d7/a1-a6
+not_vbl
+        tst.b   d2
+        beq.s   done
+        move.l  hv_qli2(a0),d0
+        beq.s   done            no Minerva: the tick is just counted
+        bset    #3,hal_intr     a frame interrupt for Minerva
+        move.l  12(sp),a0       a0 as it was
+        move.l  d0,12(sp)       Minerva's level 2 entry over it, for the rts
+        movem.l (sp)+,d0-d2
+        move.w  #$2200,sr       on as a level 2 interrupt
+        rts                     with the processor's frame under it
+done
+        movem.l (sp)+,d0-d2/a0
         rte
 
         end

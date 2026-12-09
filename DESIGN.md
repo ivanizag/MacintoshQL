@@ -31,14 +31,16 @@ completely.** The Mac ROM is used only while loading.
 ```
 $000000-$00BFFF  Minerva, patched (could grow up to $17FFF if the ROM port is left unused)
 $00C000-$00FFFF  our QL driver ROM, found by Minerva's ROM-port scan ($4AFB0001)
-$018000-$01BFFF  QL I/O area, now RAM used as mailboxes:
-                   $18000 RTC: our code writes the Mac's clock here every second
-                   $18063 display control: read every frame (mode 4/8, screen 0/1)
-$020000-$39FFFF  QL screen 0/1, system variables, then RAM (~3.5 MB; a 640K setting
+$018000-$01BFFF  QL I/O area, now plain RAM. Minerva's writes land there harmlessly;
+                   $18063 display control is read at each VBL (mode 4/8, screen 0/1)
+$020000-$37FFFF  QL screen 0/1, system variables, then RAM (3456K; a 640K setting
                  for old software that misbehaves above 1 MB)
-$3A0000-$3BFFFF  screen conversion tables (mode 4 and 8, two dither phases, 64K each)
-$210000-$3BFFFF  the stage: what the boot blocks load, before it moves to its place
-$3C0000-$3EFFFF  our hardware layer: code, shadow screen (32K), pristine copy of Minerva
+$210000-$37FFFF  the stage: what the boot blocks load, before it moves to its place
+$380000-$3BFFFF  screen conversion tables (mode 4 and 8, two dither phases, 64K each)
+$3C0000-$3CFFFF  our hardware layer; its status block and the words Minerva uses at
+                 the start ($3C00F8 the clock, $3C00FC pending interrupts, $3C0100 IPC)
+$3D0000-$3DBFFF  pristine copy of Minerva
+$3E0000-$3E7FFF  shadow of the QL screen; $3EC000 our stack before Minerva runs
 $3F2700/$3FA700  Mac screen buffers (alternate/main); $3FFD00 sound buffer
 ```
 
@@ -95,7 +97,12 @@ the build on QMAC's warning 5F to keep it from happening.
   Option → ALT; F1–F5 on Cmd-1…5 or the keypad.
 - **Sound.** QL `BEEP` (pitch, pitch 2, grad x/y, wrap, fuzz, random)
   generated into the 370-byte sound buffer at each VBL.
-- **Clock.** The RTC chip through the VIA, copied to the `$18000` mailbox.
+- **Clock.** The QL's clock is a longword of ours, set from the Mac's RTC
+  chip (read through the VIA) at the start and moved on at each one-second
+  interrupt by what the chip moved on, so seconds missed while interrupts
+  are masked are made up. It can't live at `$18000`: on the QL `$18002` and
+  `$18003` are write-only registers, and Minerva's writes to them would land
+  on the clock.
 - **Serial.** SER1/SER2 on the SCC's modem and printer ports.
 - **SCSI.** A polled NCR 5380 driver, for saving microdrive images and,
   later, a WIN device.
@@ -107,22 +114,23 @@ and `inc/mc` (`mc_stat`). Every file that uses them is listed below:
 
 | Area | Files | Change |
 |---|---|---|
-| Reset, RAM test | `ss/ramt.asm`, `ss/init.asm` | Fixed RAM top; no ZX8302 init; clock from the mailbox |
-| Level-2 interrupt | `ss/int2.asm` | A new entry into the `frint` path, called by our VIA Timer 1 handler. The transmit, IPC and gap paths go to our code |
-| IPC | `ip/int.asm`, `ip/kbrd.asm`, `mt/ipcom.asm` | Key queue filled by our keyboard code, through the existing `ip_kbrd` and `tb/english` tables. `MT.IPCOM` answers KEYROW and BEEP |
+| Reset, RAM test | `ss/ramt.asm`, `ss/init.asm` | Fixed RAM top, given in the reset flags; the random seed from our clock. `ss/init.asm`'s ZX8302 writes land in RAM, harmlessly |
+| Level-2 interrupt | `ss/int2.asm` | Pending interrupts read from our byte, not `pc_intr` (plain RAM, which Minerva's clearing writes would fill). Our VIA Timer 1 handler raises the frame bit and goes on into `ss_int2` with the processor's frame |
+| IPC | `ip/int.asm` | `ip_rdwr` jumps to our IPC emulation, which talks the 8049's bit protocol, so every caller (`MT.IPCOM` included) gets what a real IPC answers. Keys are queued on our side and read by Minerva's own `ip_kbrd` |
 | Serial | `ss/iser.asm`, `od/ser.asm`, `mt/baud.asm` | SCC |
 | Microdrives | `md/*`, `dd/mdvsc.asm` | RAM-backed images, see below |
 | Network | `nd/phys.asm`, `od/net.asm` | Removed |
 | Display mode | `mt/dmode.asm` | Writes land in RAM; our VBL code reads `$18063` |
-| Clock | `mt/rclck.asm` | Reads the mailbox |
+| Clock | `mt/rclck.asm` | Reads and sets our clock longword |
 
 `ss_int2` finds the system variables by computing `a7 & $8000`, so our
 handlers stay on QDOS's supervisor stack. In our copy of the vector table,
 autovector 1 points at our VIA handler and autovector 2 at our SCC handler.
 QL programs never write vectors, which are in ROM on a QL.
 
-Our patches live in their own tree, copied over the pinned upstream sources
-at build time (`tools/qlmake.py --overlay`). Upstream stays untouched.
+Our patches are unified diffs in [minerva/patches](minerva/patches),
+applied to a copy of the pinned upstream sources at build time. Upstream
+stays untouched, and `./dmake verify-minerva` still rebuilds the release.
 
 ### Microdrives backed by RAM
 The directory driver (`dd/`) and `md_serve`, the server that runs as
@@ -226,7 +234,9 @@ Bus contention will not be modelled.
    the 50 Hz timer; the Go test harness (`go test ./tests/`); izmac
    [#55](https://github.com/ivanizag/izmac/pull/55) (LoadAt, StartAt, step
    hook).
-3. Minerva boots to the F1/F2 screen: IPC stubbed, screen converter.
+3. ✅ Minerva boots to the F1/F2 screen: the IPC emulated at its bit
+   protocol, the frame interrupt, the clock from the RTC chip, the screen
+   converted with a dithered table per mode and line parity.
 4. Keyboard → SuperBASIC; KEYROW, RTC, BEEP.
 5. Microdrive images in RAM; then saving to SCSI.
 6. Serial, mouse, protection of the ROM area, real software.
