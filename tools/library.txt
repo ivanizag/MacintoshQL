@@ -300,3 +300,8 @@ Xwords | https://www.sinclairql.net/djw/games/xwords.zip | 512d3e4f4db4a4d02d410
 Yahtzee | https://www.sinclairql.net/djw/games/yahtzee.zip | da263ac2ca7822fc7f426bd6435743d60c0e7a57e03323c0f22dfe6b2cc774c3 | ok
 Zapman2 | https://www.sinclairql.net/djw/games/zapman.zip | b56314c35a94f0823c04e1d6ae957be47dbc83d865aae0c02286eec4c9f0c738 | dup: the same game as ZAPMAN
 Zauber | https://www.sinclairql.net/djw/games/zauber.zip | 43394d75c16b73e94701ae53746245ff5b572193aee0f7d70fde35560416d55b | ok | pe
+
+# QJump's desktop for the pointer environment, maintained by Marcel Kilgus,
+# who made it freely available in 2014: QPAC2's buttons and menus (Files,
+# Exec, Jobs) and QPAC1's desk accessories, on one cartridge.
+QPAC2 | https://sinclairql.net/djw/pe/qpac2_v148.zip | 8378d622bba1cba88f9b80ca5a7a8f200d394b0226399b63a1c195cb36eade3f | ok | add: https://sinclairql.net/djw/pe/qpac1.zip 443b86bf2271fdc1e4eb24ca05698211405773ba6edc666c69c2df13decc7927 | file: qpac2/english => qpac2 | file: qpac1/dig/english => clock | file: qpac1/sysmon/english => sysmon | file: qpac1/calc/english => calculator | file: qpac1/clndr/english => calendar | file: qpac1/alarm/english => alarm | file: qpac1/typer/english => typer | boot: LRESPR mdv1_qpac2 | boot: DATA_USE mdv1_: PROG_USE mdv1_ | boot: HOT_GO | boot: EX mdv1_clock | boot: EX mdv1_sysmon | boot: BT_EXEC 'Files' | boot: BT_EXEC 'Exec' | boot: BT_SLEEP 'Jobs' | hotkeys | note: the buttons open with DO, Option and a click | classic

@@ -35,7 +35,7 @@ QL in each of them, and which one suits what.
 
 <a href="classics.md"><img src="images/classics/drives.png" width="320" alt="The drives and the shelf"></a>
 
-Sixteen well known QL programs on seventeen cartridges: the catalogue, the
+Seventeen well known QL programs on eighteen cartridges: the catalogue, the
 drives overlay of the keypad's 7, and how to put a cartridge in a drive and
 start its program.
 
@@ -78,6 +78,13 @@ A move with the cursor, the computer's answer, and the board in 3D.
 
 The pointer environment, with the Plus's mouse as a QL's: a click opens a
 cell of the minefield, and an Option-click marks a mine.
+
+### [A desktop with QPAC2](qpac2.md)
+
+<a href="qpac2.md"><img src="images/qpac2/calculator.png" width="320" alt="QPAC2's Files menu and QPAC1's calculator"></a>
+
+The desktop of the pointer environment, with the mouse: the files of a
+cartridge, and QPAC1's calculator started from them.
 
 ### The games
 

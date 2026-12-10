@@ -8,7 +8,7 @@ kilobytes each. A program came on a cartridge, and you started it by putting
 the cartridge in the first drive, `mdv1_`, and switching on or pressing
 reset: the QL ran the program called `BOOT` on it by itself.
 
-The classics disk has sixteen well known QL programs on seventeen
+The classics disk has seventeen well known QL programs on eighteen
 cartridges, with a catalogue and eight blank cartridges, all kept on the
 Plus's disk. A drives overlay plays the part of the hands: it shows the
 eight drives and the shelf of cartridges, and puts a cartridge from one into

@@ -44,6 +44,7 @@ func TestActivityScreenshots(t *testing.T) {
 	t.Run("chess", chessScreenshots)
 	t.Run("games", gamesScreenshots)
 	t.Run("mines", minesScreenshots)
+	t.Run("qpac2", qpac2Screenshots)
 }
 
 const (
@@ -177,7 +178,8 @@ const (
 	placeRockfall  = 16
 	placeTrek1     = 17
 	placeTrek2     = 18
-	placeBlank1    = 19
+	placeQPAC2     = 19
+	placeBlank1    = 20
 )
 
 // switchOn runs a Plus from switching on to Minerva's start screen, the

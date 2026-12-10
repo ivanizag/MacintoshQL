@@ -57,4 +57,4 @@ has its title and instructions, and the second the game.
 
 ## What next
 
-Back to [the activities](README.md).
+[A desktop with QPAC2](qpac2.md) is the next program on the shelf.

@@ -20,7 +20,7 @@ birth, on a blank cartridge, and finds one of them.
    green both white.
 
 2. **Put Archive in `mdv1_` and Blank1 in `mdv2_`**: press the keypad's 7,
-   Tab, Down nine times to Archive, and 1; then Down nine times to Blank1, 2,
+   Tab, Down nine times to Archive, and 1; then Down ten times to Blank1, 2,
    and the keypad's 7.
 
 3. **Press F1**, the keypad's 1.

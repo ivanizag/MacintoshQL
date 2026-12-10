@@ -53,6 +53,17 @@ func (p *pointer) to(h, v int) {
 	p.run(20)
 }
 
+// home pushes the pointer into the top left corner, where it stops whatever
+// the speed: a place known again after a program moved the pointer itself
+func (p *pointer) home() {
+	for i := 0; i < 40; i++ {
+		p.m.MoveMouse(-30, -30)
+		p.run(2)
+	}
+	p.h, p.v = homeH, homeV
+	p.run(20)
+}
+
 // click is the pointer environment's HIT
 func (p *pointer) click() {
 	p.m.SetMouseButton(true)
@@ -70,6 +81,10 @@ func (p *pointer) optionClick() {
 	must(p.t, op.ReleaseKey("Option"))
 	p.run(30)
 }
+
+// Where the tip of the pointer is in the top left corner, in the pixels of
+// a screenshot
+const homeH, homeV = 20, 60
 
 // The cells of Mines' grid, in the pixels of a screenshot
 func cell(col, row int) (int, int) {
