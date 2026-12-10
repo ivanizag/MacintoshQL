@@ -54,6 +54,15 @@ or 'untested'. The OPTIONs:
                    what Toolkit II takes otherwise than Minerva did
     pe             it wants the pointer environment: ptr_gen and wman go on
                    the cartridge, and the boot loads them first
+    hotkeys        the pointer environment with the hotkey system too,
+                   hot_rext, which brings the Things that some programs
+                   (QPAC2) are made of
+    add: URL SHA   another download whose files go on the same cartridge
+    file: PATH => NAME
+                   a file of the downloads (zips), by its path in the zip,
+                   put on the cartridge as NAME: with any file: option only
+                   the files named go on, which is how two files of the
+                   same name in different directories are both kept
     classic        one of the classics: the best known of the QL's software,
                    on the smaller disk of `library --classics`
     drop: NAME     a file of the zip left off the cartridge, by its QDOS
@@ -95,8 +104,9 @@ class Program:
         if len(self.name) > 10:
             sys.exit(f'{LIST}:{number}: {self.name}: a medium name is 10 characters at most')
         self.member = self.start = self.note = None
-        self.classic = self.pe = False
+        self.classic = self.pe = self.hotkeys = False
         self.boot, self.typed, self.drop, self.subs = [], [], [], []
+        self.adds, self.files = [], []
         for opt in fields[4:]:
             key, _, value = opt.partition(':')
             key, value = key.strip(), value.strip()
@@ -114,6 +124,18 @@ class Program:
                 self.classic = True
             elif key == 'pe':
                 self.pe = True
+            elif key == 'hotkeys':
+                self.pe = self.hotkeys = True
+            elif key == 'add':
+                url, _, sha = value.rpartition(' ')
+                if not url or len(sha) != 64:
+                    sys.exit(f'{LIST}:{number}: add: URL SHA-256')
+                self.adds.append((url.strip(), sha))
+            elif key == 'file':
+                path, sep, name = value.partition('=>')
+                if not sep or not name.strip():
+                    sys.exit(f'{LIST}:{number}: file: PATH => NAME')
+                self.files.append((path.strip(), name.strip()))
             elif key == 'drop':
                 self.drop.append(value.lower())
             elif key == 'sub':
@@ -130,9 +152,19 @@ class Program:
 
     @property
     def cached(self):
-        name = urllib.parse.unquote(urllib.parse.urlparse(self.url).path).rstrip('/')
-        parts = name.split('/')
-        return os.path.join(CACHE, '_'.join(parts[-2:]))
+        return cached_path(self.url)
+
+    def downloads(self):
+        """what is downloaded for it: (URL, SHA-256, where it is kept)"""
+        return [(self.url, self.sha, self.cached)] + \
+            [(url, sha, cached_path(url)) for url, sha in self.adds]
+
+
+def cached_path(url):
+    """where a download is kept in the cache"""
+    name = urllib.parse.unquote(urllib.parse.urlparse(url).path).rstrip('/')
+    parts = name.split('/')
+    return os.path.join(CACHE, '_'.join(parts[-2:]))
 
 
 def programs():
@@ -163,17 +195,17 @@ def download(url, path):
 def fetch(progs):
     os.makedirs(CACHE, exist_ok=True)
     done, failed = set(), 0
-    for p in progs:
-        if p.cached in done:
+    for url, path in [(u, c) for p in progs for u, _, c in p.downloads()]:
+        if path in done:
             continue
-        done.add(p.cached)
-        if os.path.exists(p.cached):
+        done.add(path)
+        if os.path.exists(path):
             continue
-        print('fetching', p.url)
+        print('fetching', url)
         try:
-            download(p.url, p.cached)
+            download(url, path)
         except OSError as e:
-            print(f'  {p.url}: {e}', file=sys.stderr)
+            print(f'  {url}: {e}', file=sys.stderr)
             failed += 1
         time.sleep(0.2)                 # gently: one site has most of them
     if failed:
@@ -288,8 +320,41 @@ def localised(files):
             for name, data, ftype, datas in files]
 
 
+def checked(path, sha):
+    """a download, checked against the SHA-256 the list gives"""
+    if not os.path.exists(path):
+        raise LookupError(f'not downloaded: tools/getsoft.py fetch')
+    data = open(path, 'rb').read()
+    if hashlib.sha256(data).hexdigest() != sha:
+        raise LookupError(f'{path} has changed since the list was written')
+    return data
+
+
+def named_files(p):
+    """the files the file: options name, from the zips downloaded, with
+    their QDOS headers"""
+    members = {}
+    for _, sha, path in p.downloads():
+        with zipfile.ZipFile(io.BytesIO(checked(path, sha))) as z:
+            for i in z.infolist():
+                if i.filename not in members:
+                    members[i.filename] = (i, z.read(i))
+    files = []
+    for path, name in p.files:
+        if path not in members:
+            raise LookupError(f'file: {path}: in none of its downloads')
+        i, body = members[path]
+        h = mqlhd.qdoszip.qdos_header(i)
+        ftype = h[5] if h else 0
+        datas = int.from_bytes(h[6:10], 'big') if h else 0
+        files.append((name[:mqlhd.NAME_MAX], body, ftype, datas))
+    return files
+
+
 def build(p):
     """the QLay image of a program's cartridge"""
+    if p.files:
+        return finish(p, named_files(p))
     data, what = data_of(p)
     if len(data) == mqlhd.MDV_LEN:
         image = mqlhd.repaired(what, data)
@@ -302,9 +367,15 @@ def build(p):
                  if not any(fnmatch.fnmatch(f[0].lower(), d) for d in p.drop)]
     else:
         raise LookupError(f'{what}: neither a QLay image nor a zip')
+    return finish(p, files)
+
+
+def finish(p, files):
+    """the cartridge of the files: its boot, the pointer environment if it
+    wants it, and its substitutions"""
     files = localised(boot_for(p, files))
     if p.pe:
-        files = with_pe(files)
+        files = with_pe(files, p.hotkeys)
     for old, new in p.subs:
         files = [(n, d.replace(old, new) if t == 0 and basic_text(d) else d, t, s)
                  for n, d, t, s in files]
@@ -356,15 +427,17 @@ PE_FILES = [        # zip, its SHA-256, the file in it, its QDOS name
     ('wman208.zip', 'c12986c6f458cea2acb27d5b2a08e529d12192d32724d52c75b9a58a18f10840',
      'wman', 'wman'),
 ]
-# hot_rext 2.31 (hotrext231_e.zip) of the same row is left out: hotkeys,
-# which no program here needs, and 13K that some cartridges have not to spare
+# hot_rext 2.31 of the same row, the hotkey system and the Things, only for
+# the programs that want it: 13K that some cartridges have not to spare
+HOT_FILE = ('hotrext231_e.zip', '61715a4ceb0cd2437f78e350585f55bd7264e44f7d99e384cdd686da87b5ee10',
+            'hot_rext.english', 'hot_rext')
 
 
-def pe_files():
+def pe_files(hotkeys=False):
     """the files of the pointer environment, downloaded once into the cache"""
     os.makedirs(CACHE, exist_ok=True)
     files = []
-    for zname, sha, member, name in PE_FILES:
+    for zname, sha, member, name in PE_FILES + ([HOT_FILE] if hotkeys else []):
         path = os.path.join(CACHE, 'pe_' + zname)
         if not os.path.exists(path):
             print('fetching', PE_BASE + zname)
@@ -377,10 +450,10 @@ def pe_files():
     return files
 
 
-def with_pe(files):
+def with_pe(files, hotkeys=False):
     """the files with the pointer environment's, and a boot that loads it
     (LRESPR, Toolkit II's) in lines before its own"""
-    pe = pe_files()
+    pe = pe_files(hotkeys)
     names = {n for n, *_ in pe}
     files = [f for f in files if f[0].lower() not in names]
     boot = next(f for f in files if f[0].lower() == 'boot')

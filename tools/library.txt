@@ -77,7 +77,7 @@ QLotski | https://www.sinclairql.net/djw/games/QLotski.zip | 6708fd965f38955cbc7
 QStarSourc | https://www.sinclairql.net/djw/games/QStar_Source.zip | a3bb627e145fa73fc79cbdca7c6484d7bc9ebde7ace985ce6a1fa1251d108daa | no: the sources of QStar
 Quiz | https://www.sinclairql.net/djw/games/Quiz.zip | ceb9956a44ea8180d770b7c73bcdd631ec04506e2084c676f1453da2d5d4b95b | ok | boot: LRUN mdv1_quiz
 SantaGame | https://www.sinclairql.net/djw/games/SantaGame.zip | 844bb92b7ba10b7b3307ad125ea051a1543412fa3533cc94b6e5d96a843500f5 | ok
-SectorX | https://www.sinclairql.net/djw/games/Sector_X.zip | 0e2a5aba716a5ec2a18ee3e62ad03ffcba663731212604d9c8eae0f509660dbc | ok | drop: sectorx_trainer_cde | classic
+SectorX | https://www.sinclairql.net/djw/games/Sector_X.zip | 0e2a5aba716a5ec2a18ee3e62ad03ffcba663731212604d9c8eae0f509660dbc | no: erases its ships through null screen addresses, writing over Minerva at $0 (doc/unsupported.md) | drop: sectorx_trainer_cde
 Solitaire | https://www.sinclairql.net/djw/games/Solitaire.zip | 9b2c73e219f41e13af07d37b511183c7719a21f92f72c6903fdcb087ec4e42e9 | ok
 Tetrisb | https://www.sinclairql.net/djw/games/Tetrisb.zip | b0e9752866bb62982e44caca6d03177bd4f738cd1aae2a78fb8334b92b479b69 | ok | boot: base=RESPR(1774):LBYTES mdv1_TETRIS_rext,base:CALL base | boot: EXEC_W mdv1_TETRIS_exe
 TheSimulat | https://www.sinclairql.net/djw/games/The_Simulator.zip | b719703d85f03b027326e5b888ee3bebb70ab69a0e2d7d5a48185a0c13b3f3ac | no: floppy disk images, and a PC program to write them
@@ -185,7 +185,7 @@ McrunchFlp | https://www.sinclairql.net/djw/games/mcrunch_flp.zip | 03b0aed14f9b
 McrunchMdv | https://www.sinclairql.net/djw/games/mcrunch_mdv.zip | 158b539a053ac671c505e5da9d5d79ba2feea9e4099cf621cc51a847d39736e1 | dup: the same game as McrunchFlp
 Memo | https://www.sinclairql.net/djw/games/memo.zip | 2f5ffb4dd53e4f29f29530d871d4ea17d045338a2b25c1da5961a52f4b8619cd | ok | pe
 Minefld | https://www.sinclairql.net/djw/games/minefld.zip | c22a713ecc87121207f7fc76c9637e1ecd2015ad506aa334095feb02e15cd568 | ok | pe | note: asks for a disk with the pointer environment: press ESC, it is loaded
-Mines | https://www.sinclairql.net/djw/games/mines.zip | 9dc14b881c251d2eefdac4106a92ff75cf24e1eb25660d575f30da7711d67445 | ok | boot: EXEC_W mdv1_english_Mines_exe | pe
+Mines | https://www.sinclairql.net/djw/games/mines.zip | 9dc14b881c251d2eefdac4106a92ff75cf24e1eb25660d575f30da7711d67445 | ok | boot: EXEC_W mdv1_english_Mines_exe | pe | classic
 Mineswee | https://www.sinclairql.net/djw/games/mineswee.zip | 50c80e3451d7b76595461f7bb72bee92f37997f06b8957cdb03bfd85017eb4a5 | ok | pe
 Miseryguts | https://www.sinclairql.net/djw/games/miseryguts.zip | 4eb0d396547d8d36acd1d16673b9bccf5d35e7bdc9d3304d5626478d2f4c6224 | ok
 Missionx | https://www.sinclairql.net/djw/games/missionx.zip | 018c6259b17f6f36fb6c29daad3a527d979365ad0aa5e4023687c78d72051917 | ok
@@ -277,8 +277,8 @@ TheWall | https://www.sinclairql.net/djw/games/the_wall.zip | 15505689758442299a
 TheWallSou | https://www.sinclairql.net/djw/games/the_wall_source.zip | b2223093fe69e09c4103a85bdf34d9b90390ab4811a96bdd2005109d927c40c5 | no: the sources of The Wall
 Threes | https://www.sinclairql.net/djw/games/threes.zip | 31fa878080dc2486d3e00f8ef4167b52a41a0ef261dbce558d6d37ad89e15498 | ok
 Trek | https://www.sinclairql.net/djw/games/trek.zip | 2de14b0a8211516296b519af664086e65ee4bcea84e8dbbc6b96c340adc0482e | dup: the same program as Strek
-Trek1 | https://www.sinclairql.net/djw/games/trek1.zip | 417c65353e0203bbf3fbbb43b74c63062e709f5920c097e2ac124a5bff69f6da | ok | classic
-Trek2 | https://www.sinclairql.net/djw/games/trek2.zip | 40ed8db11abcccc4233152cba12a69ea3f38d6ed2e6df912ed6ec28927c5a03f | ok
+Trek1 | https://www.sinclairql.net/djw/games/trek1.zip | 417c65353e0203bbf3fbbb43b74c63062e709f5920c097e2ac124a5bff69f6da | ok | note: its title and instructions; for the game, put Trek2 in mdv1_ at the title, then F2 | classic
+Trek2 | https://www.sinclairql.net/djw/games/trek2.zip | 40ed8db11abcccc4233152cba12a69ea3f38d6ed2e6df912ed6ec28927c5a03f | ok | note: the game of Trek1, which asks for it in mdv1_ | classic
 TrollEngli | https://www.sinclairql.net/djw/games/troll_english.zip | 5e139d0665eddcd3a0ecc009bf6866d8718414fba743cf35884d4e0b33b5bd3c | ok
 TrollFrenc | https://www.sinclairql.net/djw/games/troll_french.zip | c64a1a4d853d5707a3c8c3e25cf1b0a3d23e6648f2c1f2ae0e86e8cc199cce5b | ok
 Tron | https://www.sinclairql.net/djw/games/tron.zip | 046820bdb9a7ce54fe960d948fe145ae6c17f6f0fc4832c516ee259df9cfd153 | ok
@@ -300,3 +300,8 @@ Xwords | https://www.sinclairql.net/djw/games/xwords.zip | 512d3e4f4db4a4d02d410
 Yahtzee | https://www.sinclairql.net/djw/games/yahtzee.zip | da263ac2ca7822fc7f426bd6435743d60c0e7a57e03323c0f22dfe6b2cc774c3 | ok
 Zapman2 | https://www.sinclairql.net/djw/games/zapman.zip | b56314c35a94f0823c04e1d6ae957be47dbc83d865aae0c02286eec4c9f0c738 | dup: the same game as ZAPMAN
 Zauber | https://www.sinclairql.net/djw/games/zauber.zip | 43394d75c16b73e94701ae53746245ff5b572193aee0f7d70fde35560416d55b | ok | pe
+
+# QJump's desktop for the pointer environment, maintained by Marcel Kilgus,
+# who made it freely available in 2014: QPAC2's buttons and menus (Files,
+# Exec, Jobs) and QPAC1's desk accessories, on one cartridge.
+QPAC2 | https://sinclairql.net/djw/pe/qpac2_v148.zip | 8378d622bba1cba88f9b80ca5a7a8f200d394b0226399b63a1c195cb36eade3f | ok | add: https://sinclairql.net/djw/pe/qpac1.zip 443b86bf2271fdc1e4eb24ca05698211405773ba6edc666c69c2df13decc7927 | file: qpac2/english => qpac2 | file: qpac1/dig/english => clock | file: qpac1/sysmon/english => sysmon | file: qpac1/calc/english => calculator | file: qpac1/clndr/english => calendar | file: qpac1/alarm/english => alarm | file: qpac1/typer/english => typer | boot: LRESPR mdv1_qpac2 | boot: DATA_USE mdv1_: PROG_USE mdv1_ | boot: HOT_GO | boot: EX mdv1_clock | boot: EX mdv1_sysmon | boot: BT_EXEC 'Files' | boot: BT_EXEC 'Exec' | boot: BT_SLEEP 'Jobs' | hotkeys | note: the buttons open with DO, Option and a click | classic

@@ -85,7 +85,7 @@ $(B)/halonly.hda: tools/mqlhd.py $(BOOTFILES)
 library: $(B)/macql.hda $(TOOLKIT) tools/getsoft.py tools/library.txt
 	python3 tools/getsoft.py library $(B)/library.hda --toolkit "$(TOOLKIT)" --blanks $(BLANKS)
 
-# a smaller disk with the classics only, the 16 best known (classic in the list)
+# a smaller disk with the classics only, 17 of the best known, Trek on two cartridges (classic in the list)
 classics: $(B)/macql.hda $(TOOLKIT) tools/getsoft.py tools/library.txt
 	python3 tools/getsoft.py library $(B)/classics.hda --classics --shelf 32 --toolkit "$(TOOLKIT)" --blanks $(BLANKS)
 
