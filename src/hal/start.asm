@@ -160,27 +160,21 @@ spur
         addq.l  #1,hal_base+hs_spur
         rte
 
-* Clear the main screen to white and frame it, so a look shows we are here
+* Clear the main screen: the QL's part of it white, the bars above and below
+* it black
 clrscr
         lea     scr_main,a0
-        move.w  #scr.llen*scr.ylen/4-1,d0
-clrlp
-        clr.l   (a0)+
-        dbra    d0,clrlp
-        lea     scr_main,a0
-        lea     scr.llen*(scr.ylen-1)(a0),a1
-        moveq   #scr.llen/4-1,d0
-frame
-        move.l  #-1,(a0)+       top line
-        move.l  #-1,(a1)+       bottom line
-        dbra    d0,frame
-        lea     scr_main,a0
-        move.w  #scr.ylen-1,d0
-sides
-        bset    #7,(a0)                 leftmost pixel
-        bset    #0,scr.llen-1(a0)       rightmost pixel
-        add.w   #scr.llen,a0
-        dbra    d0,sides
+        move.w  #scr.llen*ql_ytop/4-1,d0
+        moveq   #-1,d1
+        bsr.s   fill            the bar at the top
+        move.w  #scr.llen*ql.ylen/4-1,d0
+        moveq   #0,d1
+        bsr.s   fill            the QL's part
+        move.w  #scr.llen*(scr.ylen-ql_ytop-ql.ylen)/4-1,d0
+        moveq   #-1,d1          the bar at the bottom
+fill
+        move.l  d1,(a0)+
+        dbra    d0,fill
         rts
 
         end

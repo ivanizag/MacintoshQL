@@ -20,6 +20,7 @@ var splashLines = []struct {
 	text     string
 }{
 	{qlYtop + 50, 4, "Macintosh QL"},
+	{qlYtop + 92, 2, ""}, // the version: splashVersion
 	{qlYtop + 120, 2, "Run QL software on a Macintosh Plus,"},
 	{qlYtop + 142, 2, "based on the Minerva ROM"},
 	{qlYtop + 200, 2, "https://github.com/ivanizag/MacintoshQL"},
@@ -46,6 +47,19 @@ func qlFont(t *testing.T) [][]byte {
 	return font
 }
 
+// splashVersion is the version the Makefile wrote for the splash screen
+func splashVersion(t *testing.T) string {
+	src, err := os.ReadFile("../src/inc/version")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`dc\.b\s+'([^']*)'`).FindSubmatch(src)
+	if m == nil {
+		t.Fatalf("no version in src/inc/version: %q", src)
+	}
+	return string(m[1])
+}
+
 func TestTheSplashScreenSaysWhatThisIs(t *testing.T) {
 	m := bootHal(t)
 	defer func() {
@@ -56,6 +70,9 @@ func TestTheSplashScreenSaysWhatThisIs(t *testing.T) {
 	font := qlFont(t)
 	want := make([]bool, 512*scrRows)
 	for _, l := range splashLines {
+		if l.text == "" {
+			l.text = splashVersion(t)
+		}
 		x0 := (512 - len(l.text)*6*l.scale) / 2
 		for i, c := range l.text {
 			for row, bits := range font[c-0x20] {
@@ -75,7 +92,7 @@ func TestTheSplashScreenSaysWhatThisIs(t *testing.T) {
 	}
 	wrong := 0
 	for y := qlYtop; y < qlYtop+qlRows; y++ {
-		for x := 1; x < 511; x++ { // the frame is at the edges
+		for x := 0; x < 512; x++ {
 			b := m.Peek(scrMain + uint32(y*scrLine+x/8))
 			if black := (b>>(7-x%8))&1 == 1; black != want[y*512+x] {
 				if wrong < 5 {

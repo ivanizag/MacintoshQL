@@ -29,7 +29,15 @@ src/hal/layouts.asm: tools/mkkeys.py $(KEYBOARDS)
 src/hal/font.asm: tools/mkfont.py $(MINERVA_SRC)/tb/f0.asm
 	python3 tools/mkfont.py $(MINERVA_SRC)/tb/f0.asm > $@
 
-$(B)/hal/hal.bin: tools/qlmake.py $(SRC) src/hal/layouts.asm src/hal/font.asm
+# the version the splash screen shows: VERSION=v1.0, git describe if not said
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+
+# written only when it changes, so that the hardware layer is not built again
+# for nothing: tools/mkversion.py
+src/inc/version: FORCE
+	@python3 tools/mkversion.py '$(subst ','',$(VERSION))' $@
+
+$(B)/hal/hal.bin: tools/qlmake.py $(SRC) src/hal/layouts.asm src/hal/font.asm src/inc/version
 	$(QLMAKE) --tree mql=src --link dev7_mql_hal_link --pic --work $(B)/hal --out $@
 
 # Minerva for the Mac: its sources with our patches (minerva/patches)
@@ -100,4 +108,6 @@ verify-minerva: $(B)/minerva/Minerva_$(MINERVA_VER).bin $(B)/reference/Minerva_$
 clean:
 	rm -rf $(B)
 
-.PHONY: all library classics minerva verify-minerva clean
+FORCE:
+
+.PHONY: all library classics minerva verify-minerva clean FORCE

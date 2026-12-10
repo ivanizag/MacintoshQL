@@ -1,6 +1,6 @@
 * The splash screen: what MacintoshQL is, while it loads
 *
-* Drawn on the Mac's screen, white and framed by clrscr, as soon as the
+* Drawn on the Mac's screen, white between black bars (clrscr), as soon as the
 * hardware layer starts, and left there while it reads the microdrives and
 * builds the conversion tables. It is drawn within the QL's 256 lines, so
 * that the QL's screen covers all of it once Minerva runs. The characters
@@ -21,6 +21,9 @@ ch.rows  equ    9               rows of a character in hal_font
 splash
         dc.w    ql_ytop+50,4
         dc.b    'Macintosh QL',0
+        ds.w    0
+        dc.w    ql_ytop+92,2
+        include 'dev7_mql_inc_version'  the version, made by the Makefile
         ds.w    0
         dc.w    ql_ytop+120,2
         dc.b    'Run QL software on a Macintosh Plus,',0

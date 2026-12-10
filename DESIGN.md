@@ -94,8 +94,12 @@ the build on QMAC's warning 5F to keep it from happening.
   **50 Hz** frame interrupt: 783 360 Hz / 50 = 15 667.2 counts, with the
   fraction spread over ticks. The 60.15 Hz VBL paces the screen refresh.
 - **Splash screen.** As soon as it starts, the hardware layer draws what
-  MacintoshQL is on the Mac's screen: the name, a line on what it does,
-  the repository's address ([src/hal/splash.asm](src/hal/splash.asm)). It
+  MacintoshQL is on the Mac's screen: the name, the version, a line on what
+  it does, the repository's address ([src/hal/splash.asm](src/hal/splash.asm)).
+  The version is the Makefile's `VERSION`, `git describe` if not given and
+  the tag in a release, which `tools/mkversion.py` writes to
+  `src/inc/version` for the splash to include. The bars above and below
+  the QL's screen are black. It
   stays while the microdrives are read and the tables built, about four
   seconds, until the QL's screen covers it; it is drawn within the QL's
   256 lines for that. The characters are the QL's: `tools/mkfont.py` copies

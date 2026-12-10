@@ -10,6 +10,7 @@ name: release
 #   qdoszip.py            cartridges and keyboard layout; it needs qdoszip.py
 #                         beside it
 # The keyboard layout is the Makefile's default, US; mqlhd.py changes it.
+# The splash screen shows the tag as the version.
 
 on:
   push:
@@ -30,28 +31,27 @@ jobs:
 
       # What the tests workflow keeps on main (tests.yml says why): the
       # downloads, checked against their SHA-256 by tools/getsoft.py, and
-      # the two Minerva builds, touched for make when they are restored.
-      # What is not there is fetched or built
+      # Minerva for the Mac, touched for make when it is restored. What is
+      # not there is fetched or built. Minerva as released is not wanted
       - name: Restore the downloads
         uses: actions/cache/restore@v6
         with:
           path: build/soft/cache
           key: soft-${{ hashFiles('tools/getsoft.py', 'tools/library.txt') }}
           restore-keys: soft-
-      - name: Restore the Minerva builds
-        id: minerva
+      - name: Restore Minerva for the Mac
+        id: mqlrom
         uses: actions/cache/restore@v6
         with:
-          path: |
-            build/minerva/Minerva_1.98j4.bin
-            build/mqlrom/mqlrom.bin
-          key: minerva-${{ hashFiles('tools/qlmake.py', 'docker/Dockerfile', 'third_party/minerva/**', 'minerva/**') }}
-      - name: Take the Minerva builds restored as up to date
-        if: steps.minerva.outputs.cache-hit == 'true'
-        run: touch build/minerva/Minerva_1.98j4.bin build/mqlrom/mqlrom.bin
+          path: build/mqlrom/mqlrom.bin
+          key: mqlrom-${{ hashFiles('tools/qlmake.py', 'docker/Dockerfile', 'third_party/minerva/**', 'minerva/**') }}
+      - name: Take Minerva for the Mac restored as up to date
+        if: steps.mqlrom.outputs.cache-hit == 'true'
+        run: touch build/mqlrom/mqlrom.bin
 
+      # Only what the release has; the splash screen shows the tag
       - name: Build the disk images
-        run: ./dmake all library classics
+        run: ./dmake VERSION="$GITHUB_REF_NAME" build/macql.hda library classics
 
       - name: Create the draft release
         env:

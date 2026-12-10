@@ -42,6 +42,7 @@ stage    equ    $210000 where the boot blocks load what follows them
 
 * The QL screen goes in the middle of the Mac's, 43 lines from the top
 ql_ytop  equ    43
+ql.ylen  equ    256     lines of the QL's screen
 
 * Mac time to QL time: the Mac counts seconds from 1904, the QL from 1961
 ql.epoch equ    1798848000      seconds from 1904 to 1961

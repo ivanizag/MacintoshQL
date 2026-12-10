@@ -40,21 +40,28 @@ jobs:
           key: soft-${{ hashFiles('MacintoshQL/tools/getsoft.py', 'MacintoshQL/tools/library.txt') }}
           restore-keys: soft-
 
-      # Minerva, as released and patched for the Mac, takes QMAC about 3.5
-      # minutes each under sQLux. The two ROMs are kept, keyed on all their
-      # Makefile rules depend on, and touched when restored: make goes by
-      # dates, and the sources were just checked out
-      - name: Restore the Minerva builds
+      # Each Minerva build takes QMAC about 3.5 minutes under sQLux. Each is
+      # kept, keyed on what its Makefile rule depends on: Minerva as
+      # released, which only verify-minerva wants, on the tools and its
+      # sources; Minerva for the Mac on those and our patches too. They are
+      # touched when restored: make goes by dates, and the sources were just
+      # checked out
+      - name: Restore Minerva as released
         id: minerva
         uses: actions/cache/restore@v6
         with:
-          path: |
-            MacintoshQL/build/minerva/Minerva_1.98j4.bin
-            MacintoshQL/build/mqlrom/mqlrom.bin
-          key: minerva-${{ hashFiles('MacintoshQL/tools/qlmake.py', 'MacintoshQL/docker/Dockerfile', 'MacintoshQL/third_party/minerva/**', 'MacintoshQL/minerva/**') }}
+          path: MacintoshQL/build/minerva/Minerva_1.98j4.bin
+          key: minerva-${{ hashFiles('MacintoshQL/tools/qlmake.py', 'MacintoshQL/docker/Dockerfile', 'MacintoshQL/third_party/minerva/**') }}
+      - name: Restore Minerva for the Mac
+        id: mqlrom
+        uses: actions/cache/restore@v6
+        with:
+          path: MacintoshQL/build/mqlrom/mqlrom.bin
+          key: mqlrom-${{ hashFiles('MacintoshQL/tools/qlmake.py', 'MacintoshQL/docker/Dockerfile', 'MacintoshQL/third_party/minerva/**', 'MacintoshQL/minerva/**') }}
       - name: Take the Minerva builds restored as up to date
-        if: steps.minerva.outputs.cache-hit == 'true'
-        run: touch build/minerva/Minerva_1.98j4.bin build/mqlrom/mqlrom.bin
+        run: |
+          if [ '${{ steps.minerva.outputs.cache-hit }}' = true ]; then touch build/minerva/Minerva_1.98j4.bin; fi
+          if [ '${{ steps.mqlrom.outputs.cache-hit }}' = true ]; then touch build/mqlrom/mqlrom.bin; fi
 
       # The Plus ROM is Apple's and is not in this repository: the tests
       # download it the first time into ~/.cache/macql (tests/machine_test.go).
@@ -75,14 +82,18 @@ jobs:
         with:
           path: MacintoshQL/build/soft/cache
           key: ${{ steps.downloads.outputs.cache-primary-key }}
-      - name: Save the Minerva builds
+      - name: Save Minerva as released
         if: steps.minerva.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
-          path: |
-            MacintoshQL/build/minerva/Minerva_1.98j4.bin
-            MacintoshQL/build/mqlrom/mqlrom.bin
+          path: MacintoshQL/build/minerva/Minerva_1.98j4.bin
           key: ${{ steps.minerva.outputs.cache-primary-key }}
+      - name: Save Minerva for the Mac
+        if: steps.mqlrom.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: MacintoshQL/build/mqlrom/mqlrom.bin
+          key: ${{ steps.mqlrom.outputs.cache-primary-key }}
 
       - name: Run the tests
         run: go test -count=1 -v ./tests/

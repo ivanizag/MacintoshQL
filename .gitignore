@@ -1,5 +1,7 @@
 # Everything the build makes: ./dmake clean removes it
 /build/
+# the version, written by the Makefile at each build
+/src/inc/version
 
 # Python
 __pycache__/

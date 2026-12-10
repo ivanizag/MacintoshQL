@@ -29,6 +29,9 @@ runs `make` in it:
 ./dmake verify-minerva     # rebuild Minerva 1.98j4 and compare it with the release
 ```
 
+The splash screen shows the version: `git describe`, or `VERSION=` if given
+(`./dmake VERSION=v1.0`).
+
 ## Using it
 
 Copy `build/macql.hda` to a BlueSCSI's SD card, for example as

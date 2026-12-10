@@ -134,21 +134,19 @@ func TestTheVerticalBlankingAndTheSecondsAreCounted(t *testing.T) {
 	}
 }
 
-func TestTheScreenIsClearedAndFramed(t *testing.T) {
+// The QL's part of the screen white, and the bars above and below it black
+func TestTheScreenIsClearedWithBlackBars(t *testing.T) {
 	m := bootHal(t)
-	for x := uint32(0); x < scrLine; x++ {
-		if b := m.Peek(scrMain + x); b != 0xff {
-			t.Fatalf("top line byte %v is %02x", x, b)
+	for y := uint32(0); y < scrRows; y++ {
+		bar := y < qlYtop || y >= qlYtop+qlRows
+		for x := uint32(0); x < scrLine; x++ {
+			b := m.Peek(scrMain + y*scrLine + x)
+			if bar && b != 0xff {
+				t.Fatalf("byte %v of line %v, in a bar, is %02x", x, y, b)
+			}
+			if !bar && (x == 0 || x == scrLine-1) && b != 0 {
+				t.Fatalf("byte %v of line %v, at the edge of the QL's part, is %02x", x, y, b)
+			}
 		}
-		if b := m.Peek(scrMain + (scrRows-1)*scrLine + x); b != 0xff {
-			t.Fatalf("bottom line byte %v is %02x", x, b)
-		}
-	}
-	middle := uint32(scrMain + scrRows/2*scrLine)
-	if l, r := m.Peek(middle), m.Peek(middle+scrLine-1); l != 0x80 || r != 0x01 {
-		t.Errorf("the middle line starts with %02x and ends with %02x", l, r)
-	}
-	if b := m.Peek(middle + scrLine/2); b != 0 {
-		t.Errorf("the middle of the screen is %02x, not white", b)
 	}
 }
