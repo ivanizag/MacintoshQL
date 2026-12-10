@@ -4,9 +4,14 @@
 * the data on CB2 (Inside Macintosh III-30). The Mac starts every exchange:
 * it shifts a command out under the keyboard's clock, then, at the shift
 * register interrupt that says it has gone, turns the register around and
-* shifts the answer in. Model Number first, which resets the keyboard, then
-* Inquiry, over and over: the keyboard answers it with a key transition, or
-* with Null after a quarter of a second. A key of the keypad or an arrow
+* shifts the answer in. As the Plus's ROM does it ($4025a4): the keyboard only
+* starts its clock when the data line goes low, which shifting out under its
+* clock does not do, so a byte of zeros is shifted out under the VIA's own
+* clock first; and the last bit of a command is held for the keyboard to
+* read, a quarter of a millisecond, before the register turns round (Guide
+* to the Macintosh Family Hardware, 2nd ed., p. 182). Model Number first,
+* which resets the keyboard, then Inquiry, over and over: the keyboard
+* answers it with a key transition, or with Null after a quarter of a second. A key of the keypad or an arrow
 * comes as the prefix $79 and then, asked for with Instant, its transition.
 * A transition is the key code in bits 6 to 1, bit 7 set for a release. Here
 * the keys of the keypad and the arrows get $40 added to their codes.
@@ -48,6 +53,7 @@ kb.model equ    $16             Model Number
 kb.null  equ    $7b             nothing happened
 kb.pref  equ    $79             a key of the keypad follows
 kb.wait  equ    25              ticks to wait for an answer before starting over
+kb.hold  equ    200             loops the last bit of a command is held, the ROM's
 
 mk.cmd   equ    $37             the Mac's modifiers, $37 to $3a: Command,
 mk.shf   equ    $38               Shift,
@@ -60,6 +66,7 @@ mk.dr    equ    $59             the keypad's 7: the drives (drives.asm)
 mk.ops   equ    $7a             the keypad's + * / =, as given to them here
 
 acr.sout equ    %00011100       shift out under the external clock
+acr.sphi equ    %00011000       shift out under the VIA's clock
 acr.sin  equ    %00001100       shift in under the external clock
 acr.smsk equ    %00011100
 
@@ -98,10 +105,22 @@ send
         move.b  d0,hv_kbcmd(a0)
         move.b  #kb.wait,hv_kbto(a0)
         move.b  #1,hv_kbst(a0)
+        move.w  sr,-(sp)
+        or.w    #$0700,sr
         move.b  via_acr,d1
-        or.b    #acr.sout,d1
+        and.b   #255-acr.smsk,d1
+        move.b  d1,via_acr      the shift register off
+        clr.b   via_sr
+        or.b    #acr.sphi,d1
         move.b  d1,via_acr
-        move.b  d0,via_sr
+        clr.b   via_sr          zeros out: the data line low, to be clocked
+        nop
+        and.b   #255-acr.smsk,d1
+        move.b  d1,via_acr
+        or.b    #acr.sout,d1
+        move.b  d1,via_acr      out under the keyboard's clock
+        move.b  d0,via_sr       the command
+        move.w  (sp)+,sr
         rts
 
 * The shift register interrupt
@@ -111,6 +130,10 @@ hal_kbsr
         cmp.b   #1,hv_kbst(a0)
         bne.s   answer
         move.b  #2,hv_kbst(a0)  the command has gone: listen
+        move.b  #1<<via..sr,via_ifr
+        move.w  #kb.hold,d1     once the keyboard has read the last bit
+hold
+        dbra    d1,hold
         move.b  via_acr,d1
         and.b   #255-acr.smsk,d1
         or.b    #acr.sin,d1
@@ -121,7 +144,7 @@ hal_kbsr
 answer
         move.b  via_sr,d0       the answer, which clears the interrupt
         tst.b   hv_kbst(a0)
-        beq.s   tkrts           nobody asked
+        beq.l   tkrts           nobody asked
         clr.b   hv_kbst(a0)
         cmp.b   #kb.model,hv_kbcmd(a0)
         beq.s   inquire         the keyboard is there

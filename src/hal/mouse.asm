@@ -25,6 +25,10 @@
 *
 * The button is QIMI's left one, HIT; with Option held it is the right one,
 * DO.
+*
+* On a Plus the SCC wants 2.2us between two accesses, which nothing holds the
+* processor for (Guide to the Macintosh Family Hardware, 2nd ed., p. 364):
+* two nops between them make it about 2.5us at 7.83MHz.
 
         xdef    hal_msin,hal_msdo
 
@@ -65,35 +69,54 @@ hal_msin
         move.b  #mi.none,mi_butt
         lea     hal_base,a0
         clr.l   hv_msx(a0)      and hv_msy
+        movem.l d0/a1,-(sp)
         lea     scc_awr,a0
         bsr.s   chan
         lea     scc_bwr,a0
         bsr.s   chan
-        move.b  #9,scc_awr
-        move.b  #wr9.mie,scc_awr
+        lea     scc_awr,a0
+        lea     sccmie(pc),a1
+        bsr.s   sccput
         lea     hal_l2(pc),a0
         move.l  a0,exv_l2
+        movem.l (sp)+,d0/a1
         rts
 chan
-        move.b  #15,(a0)
-        move.b  #wr15.dcd,(a0)
-        move.b  #wr0.rext,(a0)
-        move.b  #wr0.rext,(a0)
-        move.b  #1,(a0)
-        move.b  #wr1.ext,(a0)
+        lea     scctab(pc),a1
+* Write to the SCC's control register (a0) the bytes from (a1) to a 0, with
+* the time it wants between them
+sccput
+        move.b  (a1)+,d0
+        beq.s   sccrts
+        move.b  d0,(a0)
+        nop
+        nop
+        bra.s   sccput
+sccrts
         rts
+
+scctab  dc.b    15,wr15.dcd,wr0.rext,wr0.rext,1,wr1.ext,0
+sccmie  dc.b    9,wr9.mie,0
+        ds.w    0
 
 * Level 2 autovector, the SCC: an edge of X1 or of Y1
 hal_l2
         movem.l d0-d2/a0,-(sp)
         lea     hal_base,a0
         move.b  #3,scc_awr
+        nop
+        nop
         move.b  scc_ard,d0      RR3: whose edge
+        nop
+        nop
         btst    #rr3..ax,d0
         beq.s   l2y
         move.b  scc_ard,d1      RR0 of channel A, X1
         move.b  via_orb,d2      X2, which the edge holds till it is read
+        nop
         move.b  #wr0.rext,scc_awr
+        nop
+        nop
         lsr.b   #rr0..dcd,d1
         lsr.b   #vb..x2,d2
         eor.b   d2,d1
@@ -112,6 +135,7 @@ l2y
         beq.s   l2done
         move.b  scc_brd,d1      RR0 of channel B, Y1
         move.b  via_orb,d2      Y2
+        nop
         move.b  #wr0.rext,scc_bwr
         lsr.b   #rr0..dcd,d1
         lsr.b   #vb..y2,d2

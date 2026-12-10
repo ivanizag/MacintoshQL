@@ -44,8 +44,12 @@ hal_via
         move.b  #$7f,via_ifr    and none pending
         lea     scc_brd,a0      no SCC interrupts but the mouse's: a read
         tst.b   (a0)            resets the pointer, then WR9 = 0 turns the
-        move.b  #9,scc_bwr      master interrupt enable off for both
-        clr.b   scc_bwr         channels, till hal_msin turns it on
+        nop                     master interrupt enable off for both
+        nop                     channels, till hal_msin turns it on. The SCC
+        move.b  #9,scc_bwr      wants 2.2us between accesses on a Plus, and
+        nop                     not clr, which reads first: a read at an odd
+        nop                     address resets it
+        move.b  #0,scc_bwr
         bsr     hal_msin
         move.b  via_acr,d0
         and.b   #255-via.acrt1,d0
