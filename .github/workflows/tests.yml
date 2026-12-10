@@ -14,15 +14,15 @@ jobs:
     steps:
       # go.mod takes izmac from its working copy beside this one, ../izmac:
       # both are checked out side by side
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: MacintoshQL
           submodules: true     # Minerva's sources, third_party/minerva
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: ivanizag/izmac
           path: izmac
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: MacintoshQL/go.mod
           cache-dependency-path: MacintoshQL/go.sum
@@ -31,7 +31,7 @@ jobs:
       # mouse test Same and the pointer environment. getsoft.py checks each
       # against its SHA-256; the cache only saves fetching it again
       - name: Restore the downloads
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: MacintoshQL/build/soft/cache
           key: downloads-${{ hashFiles('MacintoshQL/tools/getsoft.py', 'MacintoshQL/tools/library.txt') }}
@@ -42,7 +42,7 @@ jobs:
       # It is saved after the tests even when they fail
       - name: Restore the Mac Plus ROM
         id: rom
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/.cache/macql
           key: macplus-rom-4d1f8172
@@ -55,7 +55,7 @@ jobs:
 
       - name: Save the Mac Plus ROM
         if: always() && steps.rom.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/.cache/macql
           key: macplus-rom-4d1f8172

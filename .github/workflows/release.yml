@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: true     # Minerva's sources, third_party/minerva
 
@@ -32,7 +32,7 @@ jobs:
       # checked against their SHA-256 by tools/getsoft.py; the cache only
       # saves fetching them again
       - name: Restore the downloads
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: build/soft/cache
           key: release-downloads-${{ hashFiles('tools/getsoft.py', 'tools/library.txt') }}
