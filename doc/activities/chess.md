@@ -7,7 +7,7 @@ chess program for it, which could show its board flat or in 3D. Chess was
 then a measure of what a home computer could do.
 
 This page opens with the king's pawn, watches the computer answer, and
-looks at the board in 3D.
+looks at the board in 3D, in greys.
 
 ## What you need
 
@@ -36,17 +36,25 @@ looks at the board in 3D.
    Return picks it up, and the second Return puts it down on E4. The
    computer thinks, and answers C7-C5. The moves are listed on the left.
 
+## The help
+
+4. **Press F1.**
+
+   ![The help](images/chess/help.png)
+
+   The keys, and what each command does. **Press Return** to go back to the
+   board.
+
 ## The board in 3D
 
-4. **Press F2.**
+5. **Press the keypad's 6 once, and F2.**
 
    ![The board in 3D](images/chess/3d.png)
 
-   The same game, drawn in perspective. **Press F2** again to go back.
-
-5. **Press F1** for the help.
-
-   ![The help](images/chess/help.png)
+   The same game, drawn in perspective. The 6 goes back to the greys, the
+   map MacintoshQL starts with: they keep the light and dark squares, and
+   the shading of the pieces, that the plain black and white of text loses.
+   For the text again, press the 6 four times, and F2 for the flat board.
 
 ## What next
 
