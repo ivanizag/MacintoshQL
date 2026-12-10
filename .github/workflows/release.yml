@@ -28,15 +28,27 @@ jobs:
         with:
           submodules: true     # Minerva's sources, third_party/minerva
 
-      # The software of the library, Toolkit II and the pointer environment,
-      # checked against their SHA-256 by tools/getsoft.py; the cache only
-      # saves fetching them again
+      # What the tests workflow keeps on main (tests.yml says why): the
+      # downloads, checked against their SHA-256 by tools/getsoft.py, and
+      # the two Minerva builds, touched for make when they are restored.
+      # What is not there is fetched or built
       - name: Restore the downloads
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: build/soft/cache
-          key: release-downloads-${{ hashFiles('tools/getsoft.py', 'tools/library.txt') }}
-          restore-keys: release-downloads-
+          key: downloads-${{ hashFiles('tools/getsoft.py', 'tools/library.txt') }}
+          restore-keys: downloads-
+      - name: Restore the Minerva builds
+        id: minerva
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            build/minerva/Minerva_1.98j4.bin
+            build/mqlrom/mqlrom.bin
+          key: minerva-${{ hashFiles('tools/qlmake.py', 'docker/Dockerfile', 'third_party/minerva/**', 'minerva/**') }}
+      - name: Take the Minerva builds restored as up to date
+        if: steps.minerva.outputs.cache-hit == 'true'
+        run: touch build/minerva/Minerva_1.98j4.bin build/mqlrom/mqlrom.bin
 
       - name: Build the disk images
         run: ./dmake all library classics

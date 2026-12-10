@@ -27,15 +27,34 @@ jobs:
           go-version-file: MacintoshQL/go.mod
           cache-dependency-path: MacintoshQL/go.sum
 
-      # What the build and the tests download: Toolkit II, and for the
-      # mouse test Same and the pointer environment. getsoft.py checks each
-      # against its SHA-256; the cache only saves fetching it again
+      # What the disks download: Toolkit II, the pointer environment and the
+      # software of the library, which is built here too so that the cache
+      # has all of it. getsoft.py checks each against its SHA-256; the cache
+      # only saves fetching it again. Caches saved here, on main, are the
+      # ones the release workflow finds: those saved on a tag are its own
       - name: Restore the downloads
-        uses: actions/cache@v6
+        id: downloads
+        uses: actions/cache/restore@v6
         with:
           path: MacintoshQL/build/soft/cache
           key: downloads-${{ hashFiles('MacintoshQL/tools/getsoft.py', 'MacintoshQL/tools/library.txt') }}
           restore-keys: downloads-
+
+      # Minerva, as released and patched for the Mac, takes QMAC about 3.5
+      # minutes each under sQLux. The two ROMs are kept, keyed on all their
+      # Makefile rules depend on, and touched when restored: make goes by
+      # dates, and the sources were just checked out
+      - name: Restore the Minerva builds
+        id: minerva
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            MacintoshQL/build/minerva/Minerva_1.98j4.bin
+            MacintoshQL/build/mqlrom/mqlrom.bin
+          key: minerva-${{ hashFiles('MacintoshQL/tools/qlmake.py', 'MacintoshQL/docker/Dockerfile', 'MacintoshQL/third_party/minerva/**', 'MacintoshQL/minerva/**') }}
+      - name: Take the Minerva builds restored as up to date
+        if: steps.minerva.outputs.cache-hit == 'true'
+        run: touch build/minerva/Minerva_1.98j4.bin build/mqlrom/mqlrom.bin
 
       # The Plus ROM is Apple's and is not in this repository: the tests
       # download it the first time into ~/.cache/macql (tests/machine_test.go).
@@ -48,7 +67,22 @@ jobs:
           key: macplus-rom-4d1f8172
 
       - name: Build the disks, and check Minerva rebuilds as released
-        run: ./dmake all verify-minerva
+        run: ./dmake all verify-minerva library classics
+
+      - name: Save the downloads
+        if: steps.downloads.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: MacintoshQL/build/soft/cache
+          key: ${{ steps.downloads.outputs.cache-primary-key }}
+      - name: Save the Minerva builds
+        if: steps.minerva.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            MacintoshQL/build/minerva/Minerva_1.98j4.bin
+            MacintoshQL/build/mqlrom/mqlrom.bin
+          key: ${{ steps.minerva.outputs.cache-primary-key }}
 
       - name: Run the tests
         run: go test -count=1 -v ./tests/
