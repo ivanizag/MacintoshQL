@@ -308,11 +308,11 @@ hal_scr
         move.b  d0,hv_drun(a0)
         st      hv_kdraw(a0)
 kskc
+        tst.b   hv_ovdr(a0)
+        bne.l   hal_drdraw      which sees what it has to draw
         tst.b   hv_kdraw(a0)    the keycaps diagram is over the screen
         beq.s   ksrts
         clr.b   hv_kdraw(a0)
-        tst.b   hv_ovdr(a0)
-        bne.l   hal_drdraw
         bra.l   hal_kcdraw
 ksrts
         rts

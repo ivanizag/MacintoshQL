@@ -147,6 +147,10 @@ hv_ddrv  ds.b   1       the drive chosen, from 0
 hv_dmsg  ds.b   1       a drive that is running was not changed:
 hv_dmsd  ds.b   1         this one, from 0
 hv_drun  ds.b   1       the drive running when they were drawn
+hv_dpart ds.b   1       what to draw after a move: drives.asm
+hv_dmove ds.b   1       the key only moved the choice
+hv_dod   ds.b   1       the drive chosen before it
+         ds.b   1
 hv_dbuf  ds.b   48      a row being drawn
 * the Mac's keyboard
 hv_kbst  ds.b   1       0 idle, 1 sending a command, 2 waiting for the answer
@@ -161,6 +165,7 @@ hv_t2on  ds.b   1       timer 2 is giving gap interrupts
 hv_sv    ds.l   1       Minerva's system variables: $28000, $30000 with two screens
 hv_dpl   ds.w   1       the place of the shelf chosen
 hv_dtop  ds.w   1       the first place shown
+hv_dop   ds.w   1       the place chosen before the key
 hv_end
 
 cm.n     equ    5       the ways hv_cmap maps the colours

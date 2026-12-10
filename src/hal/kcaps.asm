@@ -224,6 +224,8 @@ text
 tchr
         moveq   #0,d4
         move.b  (a1)+,d4
+        cmp.b   #' ',d4         nothing to draw
+        beq.s   tnext
         bsr.s   glyph
         move.l  a3,d3
         beq.s   tnext
@@ -301,6 +303,14 @@ hline
         lea     0(a6,d7.w),a1
         bra.s   hlin
 hlp
+        cmp.w   #7,d6           a whole byte from here: all at once
+        bne.s   hbit
+        cmp.w   #7,d2
+        bcs.s   hbit
+        st      (a1)+
+        subq.w  #7,d2
+        bra.s   hlin
+hbit
         bset    d6,(a1)
         subq.b  #1,d6
         bpl.s   hlin

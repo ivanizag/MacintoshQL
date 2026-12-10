@@ -183,3 +183,25 @@ func TestARunningDriveIsNotChanged(t *testing.T) {
 	}
 	noException(t, m)
 }
+
+// A move draws only the rows that change, and a scroll only the shelf: a
+// whole drawing takes several frames, and keys pressed quickly would be lost
+func TestTheShelfScrollsWithEveryKey(t *testing.T) {
+	disk := diskCopy(t, bootDisk)
+	m := startBoot(t, disk)
+	defer func() {
+		if t.Failed() {
+			saveScreen(t, m)
+		}
+	}()
+	key(t, m, "Keypad7")
+	m.RunFrames(10)
+	key(t, m, "Tab")
+	for i := 0; i < 15; i++ { // the last place, 16, below the 15 shown
+		key(t, m, "Down")
+	}
+	m.RunFrames(10)
+	checkRow(t, m, shfX, 0, "  2  -         ")
+	checkRow(t, m, shfX, 13, " 15  -         ")
+	checkRow(t, m, drvX, 1, "mdv2_  -         ")
+}

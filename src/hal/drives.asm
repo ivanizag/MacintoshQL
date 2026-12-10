@@ -37,18 +37,51 @@ mk.right equ    $42
 mk.up    equ    $4d
 mk.down  equ    $48
 
-* Draw the drives and the shelf, at a vertical blanking
+* Draw the drives and the shelf, at a vertical blanking: all of it if
+* hv_kdraw says so, or as hv_dpart says, after a move, only the rows chosen
+* before and after it (1) or those and the shelf's (2): a whole drawing
+* takes the time of several frames, and keys would be lost meanwhile
 * a0 -ip - hal_base
 * d0-d7/a1-a6 destroyed
 hal_drdraw
         lea     scr_main,a6
+        lea     hal_font,a4     our own characters
+        sub.l   a5,a5
+        tst.b   hv_kdraw(a0)
+        bne.s   drfull
+        move.b  hv_dpart(a0),d0
+        beq.s   drrts
+        clr.b   hv_dpart(a0)
+        subq.b  #1,d0
+        beq.s   drrows
+        moveq   #0,d7           2: the shelf scrolled, all its rows
+drscr
+        bsr.l   shfrow
+        addq.w  #1,d7
+        cmp.w   #d.shown,d7
+        bcs.s   drscr
+drrows
+        moveq   #0,d6
+        move.b  hv_dod(a0),d6
+        bsr.l   drvrow
+        move.b  hv_ddrv(a0),d6
+        bsr.l   drvrow
+        move.w  hv_dop(a0),d7
+        sub.w   hv_dtop(a0),d7
+        bsr.l   shfrow
+        move.w  hv_dpl(a0),d7
+        sub.w   hv_dtop(a0),d7
+        bra.l   shfrow
+drrts
+        rts
+drfull
+        clr.b   hv_kdraw(a0)
+        clr.b   hv_dpart(a0)
         lea     dy0*scr.llen(a6),a1 the QL's part of the screen, white
         move.w  #256*scr.llen/4-1,d0
 drclr
         clr.l   (a1)+
         dbra    d0,drclr
-        lea     hal_font,a4     our own characters
-        sub.l   a5,a5
 
         move.w  #dx.drv,d0      the title
         move.w  #dy0+6,d1
@@ -87,6 +120,35 @@ hcount
 
         moveq   #0,d6           the drives
 drvlp
+        bsr.s   drvrw1
+        addq.w  #1,d6
+        cmp.w   #md.drivs,d6
+        bcs.s   drvlp
+        moveq   #0,d7           the shelf, from the first place shown
+shflp
+        bsr.l   shfrw1
+        addq.w  #1,d7
+        cmp.w   #d.shown,d7
+        bcs.s   shflp
+
+        move.w  #dx.drv,d0      the keys
+        move.w  #dy0+230,d1
+        lea     hint1(pc),a1
+        bsr.l   kc_str
+        move.w  #dx.drv,d0
+        move.w  #dy0+241,d1
+        lea     hint2(pc),a1
+        bra.l   kc_str
+
+* The row of drive d6+1, wiped and drawn again; drvrw1 on white
+drvrow
+        move.w  d6,d1
+        mulu    #dh.row,d1
+        add.w   #dy.rows,d1
+        moveq   #(dx.drv-2)/8,d0
+        moveq   #(dx.drv+dw.drv-3)/8-(dx.drv-2)/8+1,d2
+        bsr.l   wipe
+drvrw1
         lea     hv_dbuf(a0),a1
         move.b  #'m',(a1)+
         move.b  #'d',(a1)+
@@ -117,19 +179,26 @@ drvidle
         cmp.w   d5,d6
         seq     d5
         moveq   #0,d3
-        bsr.l   row
-        addq.w  #1,d6
-        cmp.w   #md.drivs,d6
-        bcs.l   drvlp
+        bra.l   row
 
-        moveq   #0,d7           the shelf, from the first place shown
-shflp
+* The row d7 of the shelf shown, wiped and drawn again: nothing if it is not
+* one shown, or past the last place; shfrw1 on white
+shfrow
+        cmp.w   #d.shown,d7
+        bcc.l   shfrts          (and negative)
+        move.w  d7,d1
+        mulu    #dh.row,d1
+        add.w   #dy.rows,d1
+        moveq   #(dx.shf-2)/8,d0
+        moveq   #(dx.shf+dw.shf-3)/8-(dx.shf-2)/8+1,d2
+        bsr.l   wipe
+shfrw1
         move.w  hv_dtop(a0),d6
         add.w   d7,d6
         tst.b   hv_scid(a0)
-        bmi.l   shfdn
+        bmi.l   shfrts
         cmp.w   sh_head+sh.count,d6
-        bcc.l   shfdn
+        bcc.l   shfrts
         lea     hv_dbuf(a0),a1
         moveq   #0,d2
         move.w  d6,d2
@@ -172,19 +241,30 @@ shfout
         cmp.w   hv_dpl(a0),d6
         seq     d5
         moveq   #1,d3
-        bsr.l   row
-        addq.w  #1,d7
-        cmp.w   #d.shown,d7
-        bcs.l   shflp
-shfdn
-        move.w  #dx.drv,d0      the keys
-        move.w  #dy0+230,d1
-        lea     hint1(pc),a1
-        bsr.l   kc_str
-        move.w  #dx.drv,d0
-        move.w  #dy0+241,d1
-        lea     hint2(pc),a1
-        bra.l   kc_str
+        bra.l   row
+shfrts
+        rts
+
+* White over a row: the dh.row lines from y d1-2, bytes d0 on, d2 of them
+wipe
+        movem.l d0-d3/a1-a2,-(sp)
+        subq.w  #2,d1
+        mulu    #scr.llen,d1
+        lea     0(a6,d1.l),a1
+        add.w   d0,a1
+        moveq   #dh.row-1,d3
+wplin
+        move.l  a1,a2
+        move.w  d2,d0
+        bra.s   wpin
+wpb
+        clr.b   (a2)+
+wpin
+        dbra    d0,wpb
+        lea     scr.llen(a1),a1
+        dbra    d3,wplin
+        movem.l (sp)+,d0-d3/a1-a2
+        rts
 
 * A row of a column, from hv_dbuf to a1. The row chosen, d5, is a black bar
 * with the characters white in the column chosen, and framed in the other.
@@ -304,10 +384,28 @@ msgcp
 * a0 -ip - hal_base
 * d0-d6/a1-a2 destroyed
 hal_drkey
+        move.b  hv_ddrv(a0),hv_dod(a0) where the choice was
+        move.w  hv_dpl(a0),hv_dop(a0)
+        move.w  hv_dtop(a0),-(sp)
+        move.b  hv_dmsg(a0),-(sp)
         clr.b   hv_dmsg(a0)
+        clr.b   hv_dmove(a0)
         bsr.s   drkey
-        st      hv_kdraw(a0)    whatever it did, draw it all again, after
-        rts                     the disk, which may have drawn it meanwhile
+        move.b  (sp)+,d0
+        move.w  (sp)+,d1
+        tst.b   hv_dmove(a0)    only the choice moved: those rows,
+        beq.s   dkfull
+        tst.b   d0              if no message goes and nothing scrolled
+        bne.s   dkfull
+        move.b  #1,hv_dpart(a0)
+        cmp.w   hv_dtop(a0),d1
+        beq.s   dkrts
+        move.b  #2,hv_dpart(a0) and the shelf's, if it scrolled
+dkrts
+        rts
+dkfull
+        st      hv_kdraw(a0)    all of it, after the disk, which may have
+        rts                     drawn it meanwhile
 drkey
         cmp.b   #mk.tab,d1
         beq.s   kcol
@@ -333,10 +431,12 @@ kdig
         beq.l   kput
         rts
 kcol
+        st      hv_dmove(a0)
         not.b   hv_dcol(a0)
         and.b   #1,hv_dcol(a0)
         rts
 kup
+        st      hv_dmove(a0)
         tst.b   hv_dcol(a0)
         bne.s   kupshf
         tst.b   hv_ddrv(a0)
@@ -349,6 +449,7 @@ kupshf
         subq.w  #1,hv_dpl(a0)
         bra.s   kshow
 kdown
+        st      hv_dmove(a0)
         tst.b   hv_dcol(a0)
         bne.s   kdnshf
         cmp.b   #md.drivs-1,hv_ddrv(a0)
