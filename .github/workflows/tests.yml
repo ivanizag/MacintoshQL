@@ -1,0 +1,60 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: MacintoshQL
+    steps:
+      # go.mod takes izmac from its working copy beside this one, ../izmac:
+      # both are checked out side by side
+      - uses: actions/checkout@v4
+        with:
+          path: MacintoshQL
+      - uses: actions/checkout@v4
+        with:
+          repository: ivanizag/izmac
+          path: izmac
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: MacintoshQL/go.mod
+          cache-dependency-path: MacintoshQL/go.sum
+
+      # What the build and the tests download: Toolkit II, and for the
+      # mouse test Same and the pointer environment. getsoft.py checks each
+      # against its SHA-256; the cache only saves fetching it again
+      - name: Restore the downloads
+        uses: actions/cache@v4
+        with:
+          path: MacintoshQL/build/soft/cache
+          key: downloads-${{ hashFiles('MacintoshQL/tools/getsoft.py', 'MacintoshQL/tools/library.txt') }}
+          restore-keys: downloads-
+
+      # The Plus ROM is Apple's and is not in this repository: the tests
+      # download it the first time into ~/.cache/macql (tests/machine_test.go).
+      # It is saved after the tests even when they fail
+      - name: Restore the Mac Plus ROM
+        id: rom
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/macql
+          key: macplus-rom-4d1f8172
+
+      - name: Build the disks, and check Minerva rebuilds as released
+        run: ./dmake all verify-minerva
+
+      - name: Run the tests
+        run: go test -count=1 -v ./tests/
+
+      - name: Save the Mac Plus ROM
+        if: always() && steps.rom.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/macql
+          key: macplus-rom-4d1f8172
