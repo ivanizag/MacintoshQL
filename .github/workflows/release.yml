@@ -24,9 +24,15 @@ jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # In MacintoshQL/, as the tests workflow has it: a cache is found only
+    # by a run that gives the same paths
+    defaults:
+      run:
+        working-directory: MacintoshQL
     steps:
       - uses: actions/checkout@v7
         with:
+          path: MacintoshQL
           submodules: true     # Minerva's sources, third_party/minerva
 
       # What the tests workflow keeps on main (tests.yml says why): the
@@ -36,15 +42,15 @@ jobs:
       - name: Restore the downloads
         uses: actions/cache/restore@v6
         with:
-          path: build/soft/cache
-          key: soft-${{ hashFiles('tools/getsoft.py', 'tools/library.txt') }}
+          path: MacintoshQL/build/soft/cache
+          key: soft-${{ hashFiles('MacintoshQL/tools/getsoft.py', 'MacintoshQL/tools/library.txt') }}
           restore-keys: soft-
       - name: Restore Minerva for the Mac
         id: mqlrom
         uses: actions/cache/restore@v6
         with:
-          path: build/mqlrom/mqlrom.bin
-          key: mqlrom-${{ hashFiles('tools/qlmake.py', 'docker/Dockerfile', 'third_party/minerva/**', 'minerva/**') }}
+          path: MacintoshQL/build/mqlrom/mqlrom.bin
+          key: mqlrom-${{ hashFiles('MacintoshQL/tools/qlmake.py', 'MacintoshQL/docker/Dockerfile', 'MacintoshQL/third_party/minerva/**', 'MacintoshQL/minerva/**') }}
       - name: Take Minerva for the Mac restored as up to date
         if: steps.mqlrom.outputs.cache-hit == 'true'
         run: touch build/mqlrom/mqlrom.bin
