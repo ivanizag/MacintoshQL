@@ -18,7 +18,7 @@ const (
 	drvX, shfX = 16, 196  // the columns, dx.drv and dx.shf
 	drvRows    = 44       // the first row under the top of the QL's lines
 	drvRow     = 12       // dh.row
-	shHead     = 0x3dc000 // sh_head: what is where on the shelf
+	shHead     = 0x3ec000 // sh_head: what is where on the shelf
 )
 
 // textWrong counts the pixels of the characters of s, drawn from x, y in

@@ -3,9 +3,13 @@
 
     tools/getsoft.py fetch                  download what tools/library.txt
                                             lists into the cache
-    tools/getsoft.py library DISK [--all] [--shelf N] [--rom ROM]
+    tools/getsoft.py library DISK [--all] [--classics] [--shelf N] [--rom ROM]
+                     [--toolkit ROM]
                                             a disk with every program that
                                             works on the shelf, one a cartridge
+    tools/getsoft.py toolkit OUT            Toolkit II, the ROM image for the
+                                            QL's ROM port, from Marcel Kilgus's
+                                            release, into OUT
     tools/getsoft.py survey DIR [NAME ...] [--all]
                                             the cartridges, as QLay images in
                                             DIR, with a list.txt for the tests'
@@ -31,8 +35,7 @@ and what is on the shelf. A cartridge is made from
     SuperBASIC one (LRUN).
 What the files say of a floppy or a hard disk (flp1_, win1_) is made mdv1_,
 in the boot, in SuperBASIC and in the programs (the same length): everything
-is on the one cartridge. Toolkit 2's ALCHP in SuperBASIC is made RESPR, which
-Minerva has, and lets a program use while jobs run.
+is on the one cartridge.
 
 The lines of tools/library.txt:
 
@@ -47,6 +50,10 @@ or 'untested'. The OPTIONs:
                    one whose windows are those of a TV, F4 for one that
                    wants the second screen's memory free
     type: LINE     typed in once it is going, for the survey
+    sub: OLD => NEW  text of its SuperBASIC programs changed, to put right
+                   what Toolkit II takes otherwise than Minerva did
+    classic        one of the classics: the best known of the QL's software,
+                   on the smaller disk of `library --classics`
     drop: NAME     a file of the zip left off the cartridge, by its QDOS
                    name (* and ? match any characters), to make room
     note: TEXT     what to know about it, for the catalogue
@@ -86,7 +93,8 @@ class Program:
         if len(self.name) > 10:
             sys.exit(f'{LIST}:{number}: {self.name}: a medium name is 10 characters at most')
         self.member = self.start = self.note = None
-        self.boot, self.typed, self.drop = [], [], []
+        self.classic = False
+        self.boot, self.typed, self.drop, self.subs = [], [], [], []
         for opt in fields[4:]:
             key, _, value = opt.partition(':')
             key, value = key.strip(), value.strip()
@@ -100,8 +108,15 @@ class Program:
                 self.typed.append(value)
             elif key == 'note':
                 self.note = value
+            elif key == 'classic':
+                self.classic = True
             elif key == 'drop':
                 self.drop.append(value.lower())
+            elif key == 'sub':
+                old, sep, new = value.partition('=>')
+                if not sep:
+                    sys.exit(f'{LIST}:{number}: sub: OLD => NEW')
+                self.subs.append((old.strip().encode('latin-1'), new.strip().encode('latin-1')))
             else:
                 sys.exit(f'{LIST}:{number}: {opt!r}: no such option')
 
@@ -202,6 +217,9 @@ def zip_files(data):
         base = base.replace('.', '_').replace(' ', '_')
         if not h and body[-8:-4] == b'XTcc':
             ftype, datas = 1, int.from_bytes(body[-4:], 'big')
+        if ftype and basic_text(body):
+            ftype, datas = 0, 0     # a header that says otherwise: Toolkit II's
+                                    # LRUN does not load it, Minerva's did
         base = base[:mqlhd.NAME_MAX]
         if base.lower() in seen:
             continue
@@ -259,20 +277,11 @@ def boot_for(p, files):
     return files + [('boot', line.encode('latin-1'), 0, 0)]
 
 
-ALCHP = re.compile(rb'\bALCHP\b', re.I)
-
-
 def localised(files):
     """the files with what they say of other drives made mdv1_, as the
-    names are the same length in programs too, and in SuperBASIC Toolkit
-    2's ALCHP made RESPR, which Minerva gives while jobs run"""
-    out = []
-    for name, data, ftype, datas in files:
-        data = DEVICES.sub(b'mdv1_', data)
-        if ftype == 0 and basic_text(data):
-            data = ALCHP.sub(b'RESPR', data)
-        out.append((name, data, ftype, datas))
-    return out
+    names are the same length in programs too"""
+    return [(name, DEVICES.sub(b'mdv1_', data), ftype, datas)
+            for name, data, ftype, datas in files]
 
 
 def build(p):
@@ -281,14 +290,17 @@ def build(p):
     if len(data) == mqlhd.MDV_LEN:
         image = mqlhd.repaired(what, data)
         files = mqlhd.files_of(image)
-        if not p.boot and 'boot' in (f[0].lower() for f in files):
-            return image                # as it is: it starts by itself
+        if not p.boot and not p.subs and 'boot' in (f[0].lower() for f in files):
+            return mqlhd.renamed(image, p.name) # as it is: it starts by itself
     elif data[:2] == b'PK':
         files = [f for f in zip_files(data)
                  if not any(fnmatch.fnmatch(f[0].lower(), d) for d in p.drop)]
     else:
         raise LookupError(f'{what}: neither a QLay image nor a zip')
     files = localised(boot_for(p, files))
+    for old, new in p.subs:
+        files = [(n, d.replace(old, new) if t == 0 and basic_text(d) else d, t, s)
+                 for n, d, t, s in files]
     try:
         return mqlhd.cartridge(p.name, files, keep=True)
     except SystemExit:
@@ -326,7 +338,30 @@ def catalogue(progs):
                                          ('notes_txt', text.encode('latin-1'), 0, 0)])
 
 
-def library(disk, progs, shelf, rom):
+# Toolkit II: freely distributed, but not with a licence that says so, so
+# downloaded as the software is, and not part of this repository
+TOOLKIT_URL = 'https://www.kilgus.net/soft/tk236_rom.zip'
+TOOLKIT_SHA = '7596a557f3afeecfb03df7b70d798945bd2a50a403735f3b33cff76434b40cad'
+TOOLKIT_ROM = 'TK236.rom'
+
+
+def toolkit(out):
+    os.makedirs(CACHE, exist_ok=True)
+    path = os.path.join(CACHE, 'soft_' + TOOLKIT_URL.rsplit('/', 1)[1])
+    if not os.path.exists(path):
+        print('fetching', TOOLKIT_URL)
+        download(TOOLKIT_URL, path)
+    data = open(path, 'rb').read()
+    if hashlib.sha256(data).hexdigest() != TOOLKIT_SHA:
+        sys.exit(f'{path} is not the Toolkit II it was')
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        rom = z.read(TOOLKIT_ROM)
+    os.makedirs(os.path.dirname(out) or '.', exist_ok=True)
+    with open(out, 'wb') as f:
+        f.write(rom)
+
+
+def library(disk, progs, shelf, rom, tk):
     images = []
     for p in progs:
         try:
@@ -337,7 +372,8 @@ def library(disk, progs, shelf, rom):
     rd = lambda path: open(path, 'rb').read()
     mqlhd.new(disk, rd(os.path.join(BUILD, 'loader', 'boot.bin')),
               rd(os.path.join(BUILD, 'hdboot', 'hdboot.bin')),
-              rd(os.path.join(BUILD, 'hal', 'hal.bin')), rd(rom),
+              rd(os.path.join(BUILD, 'hal', 'hal.bin')),
+              mqlhd.with_toolkit(rd(rom), rd(tk)) if tk else rd(rom),
               {1: catalogue(images)}, shelf=shelf, extra=[i for _, i in images])
     print(f'{disk}: {len(images)} programs on a shelf of {shelf}, the catalogue in mdv1_')
 
@@ -367,13 +403,21 @@ def main():
     p = sub.add_parser('library')
     p.add_argument('disk')
     p.add_argument('--all', action='store_true', help='those not known to work too')
+    p.add_argument('--classics', action='store_true', help='only the classics')
     p.add_argument('--shelf', type=int)
     p.add_argument('--rom', default=os.path.join(BUILD, 'mqlrom', 'mqlrom.bin'))
+    p.add_argument('--toolkit', default=os.path.join(BUILD, 'toolkit', 'tk2.rom'),
+                   help="the ROM port's ROM, '' for none")
+    p = sub.add_parser('toolkit')
+    p.add_argument('out')
     p = sub.add_parser('survey')
     p.add_argument('dir')
     p.add_argument('names', nargs='*')
     p.add_argument('--all', action='store_true')
     a = ap.parse_args()
+    if a.cmd == 'toolkit':
+        toolkit(a.out)
+        return
     progs = programs()
     if a.cmd == 'fetch':
         fetch(progs)
@@ -383,9 +427,11 @@ def main():
         progs = [p for p in progs if p.name.lower() in want]
     elif not a.all:
         progs = [p for p in progs if p.works]
+    if getattr(a, 'classics', False):
+        progs = [p for p in progs if p.classic]
     fetch(progs)
     if a.cmd == 'library':
-        library(a.disk, progs, a.shelf, a.rom)
+        library(a.disk, progs, a.shelf, a.rom, a.toolkit)
     else:
         survey(a.dir, progs)
 

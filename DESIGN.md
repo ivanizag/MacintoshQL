@@ -30,7 +30,7 @@ completely.** The Mac ROM is used only while loading.
 
 ```
 $000000-$00BFFF  Minerva, patched (could grow up to $17FFF if the ROM port is left unused)
-$00C000-$00FFFF  our QL driver ROM, found by Minerva's ROM-port scan ($4AFB0001)
+$00C000-$00FFFF  the ROM port: Toolkit II, found by Minerva's ROM scan ($4AFB0001)
 $018000-$01BFFF  QL I/O area, now plain RAM. Minerva's writes land there harmlessly;
                    $18063 display control is read at each VBL (mode 4/8, screen 0/1)
 $020000-$227FFF  QL screen 0/1, system variables, then RAM (2080K; a 640K setting
@@ -41,8 +41,9 @@ $380000-$3BFFFF  screen conversion tables (mode 4 and 8, two dither phases, 64K 
 $3C0000-$3CFFFF  our hardware layer; its status block and the words Minerva uses at
                  the start ($3C00F8 the clock, $3C00FC pending interrupts, from
                  $3C0100 the entries Minerva jumps to); private variables at $3C7000
-$3D0000-$3DBFFF  pristine copy of Minerva
-$3E0000-$3E7FFF  shadow of the QL screen; $3EC000 our stack before Minerva runs
+$3D0000-$3DFFFF  pristine copy of Minerva, and of Toolkit II after it
+$3E0000-$3E7FFF  shadow of the QL screen; $3EC000 our stack before Minerva runs,
+                 below it, and above it the shelf's first blocks (sh_head)
 $3F2700/$3FA700  Mac screen buffers (alternate/main); $3FFD00 sound buffer
 ```
 
@@ -180,6 +181,21 @@ the build on QMAC's warning 5F to keep it from happening.
   chip asks for it, as Apple's SCSI Manager does on the Plus. READ(10) and
   WRITE(10), three tries, a bus reset if a target stops answering.
 - **Later:** the mouse.
+
+### Toolkit II
+
+`mqlhd.py new --toolkit ROM` puts a 16K ROM after Minerva, padded to
+`$C000`, and the hardware layer copies the two to address zero at each reset
+as one. Minerva's scan of the ROM port finds it there, as on a QL with the
+cartridge in, and links in its keywords. It is plain RAM, as Minerva is.
+Toolkit II 2.36, from Marcel Kilgus, is the ROM version without the network
+code (the QL's network has no hardware here). `tools/getsoft.py toolkit`
+downloads it, checking its SHA-256.
+
+With it, some programs read their files differently: Toolkit II's LRUN loads
+only files of type 0, and a few zips have BASIC programs marked otherwise,
+which `getsoft.py` puts right; its OPEN takes a third parameter Minerva's
+ignored (Wordwise has one, changed by its line in the list).
 
 ### Minerva patches
 Minerva's QL-specific hardware access all goes through `inc/pc` (ZX8302)
@@ -371,8 +387,9 @@ Bus contention will not be modelled.
 5. ✅ Microdrive images in RAM, written through to the SCSI disk; the QL
    starts from SCSI with no floppy; cartridges made on the PC.
 6. ✅ Real software: the shelf of cartridges and the keypad's 7 to change
-   them; the library of 130 programs that work, out of 295 tried, and what
-   keeps the others out (`tools/library.txt`).
+   them; Toolkit II in the ROM port; the library of 149 programs that
+   work, out of 295 tried, and what keeps the others out
+   (`tools/library.txt`).
 
 ### ToDo, later
 
@@ -384,10 +401,10 @@ Bus contention will not be modelled.
 - **Protection of the ROM area:** no MMU, so check the vector page every
   frame and restore it from the pristine copy; a checksum of the rest of
   Minerva in the status block, to see when a program writes over it.
-- **Toolkit 2 and the pointer environment:** what keeps most of the
-  programs that don't work out of the library. Toolkit 2 is GPL now and
-  could be in ROM; the pointer environment (ptr_gen, wman) loads with
-  LRESPR, which is Toolkit 2's.
+- **The pointer environment:** what keeps most of the programs that
+  don't work out of the library, about 30 of them. With Toolkit II in ROM
+  it could load at boot (ptr_gen, wman, hot_rext, with LRESPR), and the
+  Mac's mouse would be its pointer.
 - **Supercharge:** programs compiled with it halt with "bad parameter" at
   their first WINDOW or OPEN; to be looked at, whether it is Minerva's or
   ours.

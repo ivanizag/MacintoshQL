@@ -22,8 +22,9 @@ cv_m4p1  equ    $390000   mode 4, odd Mac lines
 cv_m8p0  equ    $3a0000   mode 8, even Mac lines
 cv_m8p1  equ    $3b0000   mode 8, odd Mac lines
 hal_base equ    $3c0000 where the hardware layer runs, up to 64K
-ql_rom   equ    $3d0000 the pristine copy of Minerva, 48K
-sh_head  equ    $3dc000 the first mp.head blocks of the microdrives' partition:
+ql_rom   equ    $3d0000 the pristine copy of Minerva, 48K, and of Toolkit II
+*                         after it at $C000, 16K, if the disk has it
+sh_head  equ    $3ec000 the first mp.head blocks of the microdrives' partition:
 sh.count equ    8         word: the places on the shelf
 sh.drvs  equ    16        a byte a drive: its cartridge's place plus one, 0 none
 sh.names equ    512       16 bytes a place: its medium name, then a byte, not

@@ -2,9 +2,10 @@
 """Make the MacintoshQL disk, a SCSI disk image the Mac Plus starts the QL from.
 
     tools/mqlhd.py new DISK --boot BOOT.BIN --driver HDBOOT.BIN --hal HAL.BIN
-                       [--rom ROM.BIN] [--shelf N] [--mdv N=SOURCE ...]
+                       [--rom ROM.BIN] [--toolkit ROM] [--shelf N] [--mdv N=SOURCE ...]
                        [--add SOURCE ...] [--keyboard NAME]
                                     a new disk with a shelf of N cartridges,
+                                    and Toolkit II in the ROM port if given,
                                     16 if not said: some in drives N, some
                                     only on the shelf
     tools/mqlhd.py add DISK SOURCE ...
@@ -136,6 +137,18 @@ def payload(boot, hal, rom):
     if len(area) > BOOT_BLOCKS * BLOCK:
         sys.exit(f'{len(area)} bytes do not fit the boot partition')
     return area + bytes(BOOT_BLOCKS * BLOCK - len(area))
+
+
+ROM_PORT = 0xC000              # where the QL's ROM port is, after Minerva
+
+
+def with_toolkit(rom, toolkit):
+    """Minerva with a ROM for the ROM port after it, as Toolkit II"""
+    if len(rom) > ROM_PORT:
+        sys.exit(f'Minerva is {len(rom)} bytes, more than the {ROM_PORT} below the ROM port')
+    if len(toolkit) > 0x4000 or toolkit[:4] != b'\x4a\xfb\x00\x01':
+        sys.exit('the ROM for the ROM port is not a QL ROM of 16K at most')
+    return rom + bytes(ROM_PORT - len(rom)) + toolkit
 
 
 def new(disk, boot, driver, hal, rom, cartridges, keyboard='us', shelf=SHELF, extra=()):
@@ -367,6 +380,18 @@ def medium(image):
     return None
 
 
+def renamed(image, name):
+    """a QLay image with another medium name, in every sector's header"""
+    image = bytearray(image)
+    label = name.encode('latin-1')[:10].ljust(10)
+    for s in range(SLOTS):
+        b = s * SLOT
+        if image[b + 10:b + 12] == b'\xff\xff':
+            image[b + 14:b + 24] = label
+            image[b + 26:b + 28] = checksum(image[b + 12:b + 26])
+    return bytes(image)
+
+
 def qdos_name(name):
     """a host name as a QDOS one: no extension dot, no directories"""
     name = name.replace('/', '_').replace('\\', '_').replace('.', '_')
@@ -591,6 +616,7 @@ def main():
     p.add_argument('--driver', required=True)
     p.add_argument('--hal', required=True)
     p.add_argument('--rom')
+    p.add_argument('--toolkit', metavar='ROM', help='a ROM for the ROM port, as Toolkit II')
     p.add_argument('--shelf', type=int, default=SHELF)
     p.add_argument('--mdv', action='append', default=[], metavar='N=SOURCE')
     p.add_argument('--add', action='append', default=[], metavar='SOURCE')
@@ -635,10 +661,15 @@ def main():
             carts[int(n)] = source(spec)
         extra = [source(spec) for spec in a.add]
         rd = lambda p: open(p, 'rb').read()
-        new(a.disk, rd(a.boot), rd(a.driver), rd(a.hal), rd(a.rom) if a.rom else b'', carts,
+        rom = rd(a.rom) if a.rom else b''
+        if a.toolkit:
+            if not rom:
+                sys.exit('--toolkit goes with --rom')
+            rom = with_toolkit(rom, rd(a.toolkit))
+        new(a.disk, rd(a.boot), rd(a.driver), rd(a.hal), rom, carts,
             a.keyboard, a.shelf, extra)
         names = ', '.join(f'mdv{n}_ {medium(i)}' for n, i in sorted(carts.items())) or 'none'
-        print(f'{a.disk}: {"Minerva" if a.rom else "no Minerva"}, keyboard {a.keyboard}, '
+        print(f'{a.disk}: {"Minerva" if a.rom else "no Minerva"}{" and Toolkit II" if a.toolkit else ""}, keyboard {a.keyboard}, '
               f'shelf of {a.shelf}, {len(carts) + len(extra)} on it; in the drives: {names}')
     elif a.cmd == 'keyboard':
         set_keyboard(a.disk, a.name)
