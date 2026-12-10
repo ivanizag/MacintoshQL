@@ -8,7 +8,9 @@ and changes what is in the drives while the QL goes on.
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
+	"regexp"
 	"testing"
 
 	"github.com/ivanizag/izmac"
@@ -64,7 +66,7 @@ func hostCartridge(t *testing.T, medium, file string, data []byte) string {
 }
 
 func TestTheDrivesOverlayChangesTheCartridges(t *testing.T) {
-	disk := diskCopy(t, bootDisk)
+	disk := emptyShelf(t)
 	mqlhd(t, "put", disk, "1", hostCartridge(t, "One", "a", []byte("Apple\n")))
 	mqlhd(t, "add", disk, hostCartridge(t, "Two", "b", []byte("Banana\n")))
 	m := startBoot(t, disk)
@@ -151,7 +153,7 @@ func TestARunningDriveIsNotChanged(t *testing.T) {
 	for i := range data {
 		data[i] = byte(i % 251)
 	}
-	disk := diskCopy(t, bootDisk)
+	disk := emptyShelf(t)
 	mqlhd(t, "put", disk, "1", hostCartridge(t, "Big", "big", data))
 	m := bootFrom(t, disk)
 	defer func() {
@@ -187,7 +189,7 @@ func TestARunningDriveIsNotChanged(t *testing.T) {
 // A move draws only the rows that change, and a scroll only the shelf: a
 // whole drawing takes several frames, and keys pressed quickly would be lost
 func TestTheShelfScrollsWithEveryKey(t *testing.T) {
-	disk := diskCopy(t, bootDisk)
+	disk := emptyShelf(t)
 	m := startBoot(t, disk)
 	defer func() {
 		if t.Failed() {
@@ -204,4 +206,20 @@ func TestTheShelfScrollsWithEveryKey(t *testing.T) {
 	checkRow(t, m, shfX, 0, "  2  -         ")
 	checkRow(t, m, shfX, 13, " 15  -         ")
 	checkRow(t, m, drvX, 1, "mdv2_  -         ")
+}
+
+// emptyShelf is a copy of the boot disk with nothing on its shelf: the
+// blank cartridges the Makefile puts there taken off, so that the places of
+// the cartridges a test adds are known
+func emptyShelf(t *testing.T) string {
+	t.Helper()
+	disk := diskCopy(t, bootDisk)
+	out, err := exec.Command("python3", "../tools/mqlhd.py", "list", disk).CombinedOutput()
+	if err != nil {
+		t.Fatalf("mqlhd.py list: %v\n%s", err, out)
+	}
+	for _, m := range regexp.MustCompile(`(?m)^  #\d+\s+(\S+)`).FindAllStringSubmatch(string(out), -1) {
+		mqlhd(t, "remove", disk, m[1])
+	}
+	return disk
 }

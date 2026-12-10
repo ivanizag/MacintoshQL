@@ -7,7 +7,8 @@ Unmodified Sinclair QL software running natively on a Macintosh Plus with
 ## Downloading
 
 Each [release](https://github.com/ivanizag/MacintoshQL/releases) has the
-disks ready to use:
+disks ready to use, each with eight blank cartridges on its shelf to save
+to:
 
 - `macql-basic.hda`: Minerva and Toolkit II with empty drives, to start
   SuperBASIC
@@ -41,6 +42,11 @@ and eight drives that hold cartridges of the shelf. On the Mac, the keypad's
 Return put the cartridge chosen in a drive, Del takes it out, and the
 keypad's 7 again goes back to the QL, which goes on running meanwhile. A
 drive that is running is not changed.
+
+Every disk the Makefile makes, but `halonly.hda`, comes with eight blank
+formatted cartridges on the shelf, Blank1 to Blank8, to save to: put one in
+a drive with the keypad's 7, then for example `SAVE mdv2_myprog`. `BLANKS=N`
+makes N of them, `BLANKS=0` none.
 
 Cartridges go onto the shelf on the PC, with [tools/mqlhd.py](tools/mqlhd.py):
 
@@ -110,6 +116,50 @@ GitHub Actions run the tests on every push (`.github/workflows/tests.yml`).
 Pushing a version tag, `v1.0` for example, builds the disks of a release and
 puts them in a draft release named after the tag
 (`.github/workflows/release.yml`), to be checked and published by hand.
+
+## References
+
+Documentation:
+
+- *Inside Macintosh* Volume III, chapter 2, the Mac's hardware: the VIA,
+  the SCC, the mouse, the keyboard and the clock
+  ([PDF at vintageapple.org](https://www.vintageapple.org/inside_o/pdf/Inside_Macintosh_Volume_III_1985.pdf)).
+- *Guide to the Macintosh Family Hardware*, 2nd edition
+  ([PDF at vintageapple.org](https://vintageapple.org/inside_o/pdf/Guide_to_Macintosh_Family_Hardware_2nd_Edition_1990.pdf)).
+- The QMAC and QLINK manuals, with the assembler and the linker, on
+  [Dilwyn Jones's assembler page](https://www.sinclairql.net/djw/asm/index.html).
+
+Programs and sources:
+
+- [Minerva](https://github.com/SinclairQL/Minerva), the QL ROM MacintoshQL
+  adapts, built from its sources.
+- [sQLux](https://github.com/SinclairQL/sQLux), the QL emulator the build
+  runs QMAC and QLINK in; its QIMI emulation (`qimi.c`) was a reference for
+  the mouse.
+- [SMSQ/E](https://github.com/SinclairQL/SMSQE), whose sources have the
+  pointer environment's `ptr_gen` (`ee/ptr/gen_asm`): how it finds and
+  drives a QIMI.
+- [Toolkit II](https://www.kilgus.net/2017/03/19/toolkit-ii-the-sequel/), the
+  2.36 ROM from Marcel Kilgus.
+- The pointer environment, `ptr_gen` and `wman`, from
+  [Dilwyn Jones's page](https://sinclairql.net/djw/pe/index.html).
+- The software of the library, from Dilwyn Jones's QL pages
+  ([mirror at sinclairql.net](https://www.sinclairql.net/djw/)): the
+  [games](https://www.sinclairql.net/djw/games/index.html), the
+  [Psion suite](https://www.sinclairql.net/djw/psions/index.html) and more.
+- [izmac](https://github.com/ivanizag/izmac), the Mac Plus emulator the
+  tests run on, and [cpm68kmac](https://github.com/ivanizag/cpm68kmac), CP/M-68K
+  on the Mac, whose boot path and tests MacintoshQL follows.
+- [BlueSCSI](https://bluescsi.com/), the SCSI disk emulator the disks are
+  made for.
+- The Mac Plus ROM the tests use, from the
+  [Macintosh ROM archive](https://archive.org/details/mac_rom_archive_-_as_of_8-19-2011)
+  at the Internet Archive.
+- The keyboard layouts, from Apple's System 6 for each country, at the
+  Internet Archive:
+  [all-mac-os-system-6-disk-images](https://archive.org/details/all-mac-os-system-6-disk-images)
+  and
+  [apple-mac-os-6-italiano-raccolta-di-mrgass](https://archive.org/details/apple-mac-os-6-italiano-raccolta-di-mrgass).
 
 ## Sources
 

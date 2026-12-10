@@ -54,6 +54,11 @@ KEYBOARD ?= us
 MQLHD     = python3 tools/mqlhd.py new $@ --boot $(B)/loader/boot.bin \
             --driver $(B)/hdboot/hdboot.bin --hal $(B)/hal/hal.bin --keyboard $(KEYBOARD)
 
+# blank cartridges on the shelf of every disk but halonly, Blank1 and on, to
+# save to: BLANKS=0 for none
+BLANKS ?= 8
+BLANKSPEC = $(foreach n,$(shell seq 1 $(BLANKS)),--add blank:Blank$(n))
+
 # Toolkit II in the ROM port, downloaded (tools/getsoft.py): TOOLKIT= for none
 TOOLKIT ?= $(B)/toolkit/tk2.rom
 
@@ -61,7 +66,7 @@ $(B)/toolkit/tk2.rom: tools/getsoft.py
 	python3 tools/getsoft.py toolkit $@
 
 $(B)/macql.hda: tools/mqlhd.py tools/qdoszip.py $(BOOTFILES) $(MQL_ROM) $(TOOLKIT) $(foreach m,$(MDV),$(wildcard $(word 2,$(subst =, ,$(m)))))
-	$(MQLHD) --rom $(MQL_ROM) $(if $(TOOLKIT),--toolkit $(TOOLKIT)) $(foreach m,$(MDV),--mdv $(m))
+	$(MQLHD) --rom $(MQL_ROM) $(if $(TOOLKIT),--toolkit $(TOOLKIT)) $(foreach m,$(MDV),--mdv $(m)) $(BLANKSPEC)
 
 # the disk with the hardware layer alone, no QL
 $(B)/halonly.hda: tools/mqlhd.py $(BOOTFILES)
@@ -70,11 +75,11 @@ $(B)/halonly.hda: tools/mqlhd.py $(BOOTFILES)
 # the disk with the library of QL software: tools/getsoft.py downloads it
 # into build/soft/cache, or MQL_CACHE
 library: $(B)/macql.hda $(TOOLKIT) tools/getsoft.py tools/library.txt
-	python3 tools/getsoft.py library $(B)/library.hda --toolkit "$(TOOLKIT)"
+	python3 tools/getsoft.py library $(B)/library.hda --toolkit "$(TOOLKIT)" --blanks $(BLANKS)
 
 # a smaller disk with the classics only, the 16 best known (classic in the list)
 classics: $(B)/macql.hda $(TOOLKIT) tools/getsoft.py tools/library.txt
-	python3 tools/getsoft.py library $(B)/classics.hda --classics --shelf 24 --toolkit "$(TOOLKIT)"
+	python3 tools/getsoft.py library $(B)/classics.hda --classics --shelf 32 --toolkit "$(TOOLKIT)" --blanks $(BLANKS)
 
 # Minerva as released, rebuilt from its sources
 minerva: $(B)/minerva/Minerva_$(MINERVA_VER).bin

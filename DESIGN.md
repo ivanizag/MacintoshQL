@@ -447,14 +447,15 @@ Bus contention will not be modelled.
 - **Supercharge:** programs compiled with it halt with "bad parameter" at
   their first WINDOW or OPEN; to be looked at, whether it is Minerva's or
   ours.
-- **Mouse:** as cursor keys, or as a pointer for the software that knows
-  one; to be decided.
+- **Mouse:** a QIMI for the pointer environment: see "The mouse" above.
 
 ## Sources
 
 - Minerva: <https://github.com/SinclairQL/Minerva> (GPL v2), pinned as
   `third_party/minerva`.
-- sQLux: <https://github.com/SinclairQL/sQLux>.
+- sQLux: <https://github.com/SinclairQL/sQLux>, and its QIMI, `qimi.c`.
+- SMSQ/E: <https://github.com/SinclairQL/SMSQE>, the pointer environment's
+  `ee/ptr/gen_asm`.
 - QMAC, QLINK and their manuals:
   <https://www.sinclairql.net/djw/asm/index.html>, mirror of
   <https://dilwyn.theqlforum.com/asm/index.html>.

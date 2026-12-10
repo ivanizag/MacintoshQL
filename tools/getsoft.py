@@ -3,7 +3,7 @@
 
     tools/getsoft.py fetch                  download what tools/library.txt
                                             lists into the cache
-    tools/getsoft.py library DISK [--all] [--classics] [--shelf N] [--rom ROM]
+    tools/getsoft.py library DISK [--all] [--classics] [--shelf N] [--blanks N] [--rom ROM]
                      [--toolkit ROM]
                                             a disk with every program that
                                             works on the shelf, one a cartridge
@@ -415,21 +415,23 @@ def toolkit(out):
         f.write(rom)
 
 
-def library(disk, progs, shelf, rom, tk):
+def library(disk, progs, shelf, rom, tk, blanks=0):
     images = []
     for p in progs:
         try:
             images.append((p, build(p)))
         except LookupError as e:
             print(f'{p.name}: left out: {e}', file=sys.stderr)
-    shelf = shelf or max(mqlhd.SHELF, len(images) + 1 + 16)    # room for more
+    blank = [mqlhd.source(f'blank:Blank{n}') for n in range(1, blanks + 1)]
+    shelf = shelf or max(mqlhd.SHELF, len(images) + 1 + blanks + 16)  # room for more
     rd = lambda path: open(path, 'rb').read()
     mqlhd.new(disk, rd(os.path.join(BUILD, 'loader', 'boot.bin')),
               rd(os.path.join(BUILD, 'hdboot', 'hdboot.bin')),
               rd(os.path.join(BUILD, 'hal', 'hal.bin')),
               mqlhd.with_toolkit(rd(rom), rd(tk)) if tk else rd(rom),
-              {1: catalogue(images)}, shelf=shelf, extra=[i for _, i in images])
-    print(f'{disk}: {len(images)} programs on a shelf of {shelf}, the catalogue in mdv1_')
+              {1: catalogue(images)}, shelf=shelf, extra=[i for _, i in images] + blank)
+    print(f'{disk}: {len(images)} programs and {blanks} blank cartridges on a shelf '
+          f'of {shelf}, the catalogue in mdv1_')
 
 
 def survey(out, progs):
@@ -459,6 +461,7 @@ def main():
     p.add_argument('--all', action='store_true', help='those not known to work too')
     p.add_argument('--classics', action='store_true', help='only the classics')
     p.add_argument('--shelf', type=int)
+    p.add_argument('--blanks', type=int, default=0, help='blank cartridges on the shelf too')
     p.add_argument('--rom', default=os.path.join(BUILD, 'mqlrom', 'mqlrom.bin'))
     p.add_argument('--toolkit', default=os.path.join(BUILD, 'toolkit', 'tk2.rom'),
                    help="the ROM port's ROM, '' for none")
@@ -485,7 +488,7 @@ def main():
         progs = [p for p in progs if p.classic]
     fetch(progs)
     if a.cmd == 'library':
-        library(a.disk, progs, a.shelf, a.rom, a.toolkit)
+        library(a.disk, progs, a.shelf, a.rom, a.toolkit, a.blanks)
     else:
         survey(a.dir, progs)
 
