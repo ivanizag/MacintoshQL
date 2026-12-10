@@ -18,6 +18,12 @@ to:
   disks, to put cartridges on the shelf and in the drives, take them off
   and change the keyboard layout (`python3 mqlhd.py -h` for its help)
 
+## Activities
+
+[Things to do with a QL on a Macintosh Plus](doc/activities/README.md):
+step by step pages, with pictures, from switching on to the programs of the
+classics disk.
+
 ## Building
 
 You need Docker. `./dmake` builds the build container the first time and
