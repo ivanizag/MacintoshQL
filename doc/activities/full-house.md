@@ -12,7 +12,7 @@ Full House is a poker machine for the QL, by J. Merz for Ultrasoft, from
 ## Start
 
 1. **Switch the Plus on, press the keypad's 6 2 times, and put Fullhouse in `mdv1_`**: the keypad's 7,
-   Tab, Down 13 times to Fullhouse, 1, and the keypad's 7.
+   Tab, Down twelve times to Fullhouse, 1, and the keypad's 7.
 
    Two presses make red white and green black, which keeps the faces of the cards.
 

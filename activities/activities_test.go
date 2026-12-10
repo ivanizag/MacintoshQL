@@ -170,13 +170,12 @@ const (
 	placeArchive   = 10
 	placeAbacus    = 11
 	placeEasel     = 12
-	placeSectorX   = 13
-	placeFullhouse = 14
-	placeMcrunch   = 15
-	placeRockfall  = 16
-	placeTrek1     = 17
-	placeTrek2     = 18
-	placeBlank1    = 19
+	placeFullhouse = 13
+	placeMcrunch   = 14
+	placeRockfall  = 15
+	placeTrek1     = 16
+	placeTrek2     = 17
+	placeBlank1    = 18
 )
 
 // switchOn runs a Plus from switching on to Minerva's start screen, the

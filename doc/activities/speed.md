@@ -13,7 +13,7 @@ each track.
 ## Start
 
 1. **Switch the Plus on, press the keypad's 6 1 time, and put Speed in `mdv1_`**: the keypad's 7,
-   Tab, Down 6 times to Speed, 1, and the keypad's 7.
+   Tab, Down six times to Speed, 1, and the keypad's 7.
 
    One press makes red and green both black, which keeps the cars and the track sharp.
 

@@ -35,7 +35,7 @@ QL in each of them, and which one suits what.
 
 <a href="classics.md"><img src="images/classics/drives.png" width="320" alt="The drives and the shelf"></a>
 
-Sixteen well known QL programs on seventeen cartridges: the catalogue, the
+Fifteen well known QL programs on sixteen cartridges: the catalogue, the
 drives overlay of the keypad's 7, and how to put a cartridge in a drive and
 start its program.
 
@@ -80,7 +80,6 @@ A move with the cursor, the computer's answer, and the board in 3D.
 <a href="metropolis.md"><img src="images/metropolis/title.png" width="160" alt="QL Metropolis"></a>
 <a href="qbert.md"><img src="images/qbert/gamespeed.png" width="160" alt="Q-Bert"></a>
 <a href="ql-games.md"><img src="images/ql-games/menu.png" width="160" alt="The games cartridge"></a>
-<a href="sector-x.md"><img src="images/sector-x/title.png" width="160" alt="Sector X"></a>
 <a href="full-house.md"><img src="images/full-house/title.png" width="160" alt="Full House"></a>
 <a href="m-cruncher.md"><img src="images/m-cruncher/title.png" width="160" alt="M-Cruncher"></a>
 <a href="rockfall.md"><img src="images/rockfall/title.png" width="160" alt="Rock-Fall"></a>
@@ -89,6 +88,6 @@ A move with the cursor, the computer's answer, and the board in 3D.
 Each started and played for a few seconds, with its keys:
 [Assault & Battery](assault.md), [Speedfreaks](speed.md),
 [QL Cavern](cavern.md), [QL Metropolis](metropolis.md), [Q-Bert](qbert.md),
-[the games cartridge](ql-games.md), [Sector X](sector-x.md),
+[the games cartridge](ql-games.md),
 [Full House](full-house.md), [M-Cruncher](m-cruncher.md),
 [Rock-Fall](rockfall.md) and [QL Startrek](trek.md).

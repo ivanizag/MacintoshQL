@@ -114,7 +114,7 @@ var games = []game{
 		g.press("Space")
 		g.wait(300)
 		g.startRecording()
-		g.tap("Down", "Space")
+		g.tap("Down", "Down", "Space")
 		g.record(300)
 		g.hold(60, "Up")
 		g.hold(30, "Left")
@@ -150,13 +150,6 @@ var games = []game{
 		g.hold(40, "Up")
 		g.record(60)
 		g.saveRecording("pirate")
-	}},
-	{"sector-x", placeSectorX, 3, "Keypad1", func(g *gameRun) {
-		g.wait(900)
-		g.picture("title")
-		g.press("Space")
-		g.wait(600)
-		g.picture("get-ready")
 	}},
 	{"full-house", placeFullhouse, 2, "Keypad1", func(g *gameRun) {
 		g.wait(900)

@@ -12,7 +12,7 @@ screens of a city split in two, collecting symbols and avoiding the police.
 ## Start
 
 1. **Switch the Plus on, press the keypad's 6 1 time, and put Metropol in `mdv1_`**: the keypad's 7,
-   Tab, Down 3 times to Metropol, 1, and the keypad's 7.
+   Tab, Down three times to Metropol, 1, and the keypad's 7.
 
    One press makes red and green both black, which keeps the walls of the city clean.
 
@@ -29,7 +29,8 @@ screens of a city split in two, collecting symbols and avoiding the police.
 
 ## Fly
 
-4. **Press Space** to go back to the menu, **Down to GAME, and Space.**
+4. **Press Space** to go back to the menu, with its arrow on BRIEFING again,
+   **Down twice to GAME, and Space.**
 
    ![Flying](images/metropolis/flying.gif)
 

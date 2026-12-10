@@ -12,7 +12,7 @@ creature jumping from cube to cube down a pyramid.
 ## Start
 
 1. **Switch the Plus on, press the keypad's 6 1 time, and put Qbert in `mdv1_`**: the keypad's 7,
-   Tab, Down 4 times to Qbert, 1, and the keypad's 7.
+   Tab, Down four times to Qbert, 1, and the keypad's 7.
 
    One press makes red and green both black, which keeps the shading of the cubes.
 

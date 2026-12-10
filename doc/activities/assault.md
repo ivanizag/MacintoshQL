@@ -15,7 +15,7 @@ This page starts it and plays a few seconds.
 ## Start
 
 1. **Switch the Plus on, and put Assault in `mdv1_`**: the keypad's 7,
-   Tab, Down 1 time to Assault, 1, and the keypad's 7.
+   Tab, Down once to Assault, 1, and the keypad's 7.
 
    The colours stay as greys, which suit the game's pictures: it has no text to read while playing.
 

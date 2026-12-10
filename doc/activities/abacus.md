@@ -20,7 +20,7 @@ follow, and saves it.
    green both white.
 
 2. **Put Abacus in `mdv1_` and Blank1 in `mdv2_`**: press the keypad's 7,
-   Tab, Down ten times to Abacus, and 1; then Down eight times to Blank1, 2,
+   Tab, Down ten times to Abacus, and 1; then Down seven times to Blank1, 2,
    and the keypad's 7.
 
 3. **Press F1**, the keypad's 1.

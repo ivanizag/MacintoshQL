@@ -121,5 +121,5 @@ off.
 
 ## What next
 
-[The classics disk](classics.md) has sixteen QL programs to try, each with
+[The classics disk](classics.md) has fifteen QL programs to try, each with
 its own page and its own map.

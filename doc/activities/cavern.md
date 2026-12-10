@@ -13,7 +13,7 @@ on the way.
 ## Start
 
 1. **Switch the Plus on, press the keypad's 6 3 times, and put Cavern in `mdv1_`**: the keypad's 7,
-   Tab, Down 2 times to Cavern, 1, and the keypad's 7.
+   Tab, Down twice to Cavern, 1, and the keypad's 7.
 
    Three presses make red black and green white, which keeps the arrow of the menu.
 

@@ -19,7 +19,7 @@ into a line.
    green both white.
 
 2. **Put Easel in `mdv1_` and Blank1 in `mdv2_`**: press the keypad's 7, Tab,
-   Down eleven times to Easel, and 1; then Down seven times to Blank1, 2, and
+   Down eleven times to Easel, and 1; then Down six times to Blank1, 2, and
    the keypad's 7.
 
 3. **Press F1**, the keypad's 1.

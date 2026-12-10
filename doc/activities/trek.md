@@ -14,7 +14,7 @@ has its title and instructions, and the second the game.
 ## Start
 
 1. **Switch the Plus on, press the keypad's 6 3 times, and put Trek1 in `mdv1_`**: the keypad's 7,
-   Tab, Down 16 times to Trek1, 1, and the keypad's 7.
+   Tab, Down fifteen times to Trek1, 1, and the keypad's 7.
 
    Three presses make red black and green white, which keeps the text of the game.
 

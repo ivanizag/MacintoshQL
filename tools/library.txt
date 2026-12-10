@@ -77,7 +77,7 @@ QLotski | https://www.sinclairql.net/djw/games/QLotski.zip | 6708fd965f38955cbc7
 QStarSourc | https://www.sinclairql.net/djw/games/QStar_Source.zip | a3bb627e145fa73fc79cbdca7c6484d7bc9ebde7ace985ce6a1fa1251d108daa | no: the sources of QStar
 Quiz | https://www.sinclairql.net/djw/games/Quiz.zip | ceb9956a44ea8180d770b7c73bcdd631ec04506e2084c676f1453da2d5d4b95b | ok | boot: LRUN mdv1_quiz
 SantaGame | https://www.sinclairql.net/djw/games/SantaGame.zip | 844bb92b7ba10b7b3307ad125ea051a1543412fa3533cc94b6e5d96a843500f5 | ok
-SectorX | https://www.sinclairql.net/djw/games/Sector_X.zip | 0e2a5aba716a5ec2a18ee3e62ad03ffcba663731212604d9c8eae0f509660dbc | ok | drop: sectorx_trainer_cde | classic
+SectorX | https://www.sinclairql.net/djw/games/Sector_X.zip | 0e2a5aba716a5ec2a18ee3e62ad03ffcba663731212604d9c8eae0f509660dbc | no: erases its ships through null screen addresses, writing over Minerva at $0 (doc/unsupported.md) | drop: sectorx_trainer_cde
 Solitaire | https://www.sinclairql.net/djw/games/Solitaire.zip | 9b2c73e219f41e13af07d37b511183c7719a21f92f72c6903fdcb087ec4e42e9 | ok
 Tetrisb | https://www.sinclairql.net/djw/games/Tetrisb.zip | b0e9752866bb62982e44caca6d03177bd4f738cd1aae2a78fb8334b92b479b69 | ok | boot: base=RESPR(1774):LBYTES mdv1_TETRIS_rext,base:CALL base | boot: EXEC_W mdv1_TETRIS_exe
 TheSimulat | https://www.sinclairql.net/djw/games/The_Simulator.zip | b719703d85f03b027326e5b888ee3bebb70ab69a0e2d7d5a48185a0c13b3f3ac | no: floppy disk images, and a PC program to write them

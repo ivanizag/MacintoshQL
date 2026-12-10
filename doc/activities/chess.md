@@ -34,7 +34,8 @@ looks at the board in 3D, in greys.
 
    The arrows take the cursor, the line under a square, to the pawn on E2;
    Return picks it up, and the second Return puts it down on E4. The
-   computer thinks, and answers C7-C5. The moves are listed on the left.
+   computer thinks, and answers with a move of its own: which one can change
+   from game to game. The moves are listed on the left.
 
 ## The help
 

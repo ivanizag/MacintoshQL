@@ -12,7 +12,7 @@ through dirt under falling rocks.
 ## Start
 
 1. **Switch the Plus on, press the keypad's 6 2 times, and put Rockfall in `mdv1_`**: the keypad's 7,
-   Tab, Down 15 times to Rockfall, 1, and the keypad's 7.
+   Tab, Down fourteen times to Rockfall, 1, and the keypad's 7.
 
    Two presses make red white and green black, which keeps the rocks, the dirt and the tunnels apart.
 

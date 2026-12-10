@@ -12,7 +12,7 @@ Breakout and Hunt.
 ## Start
 
 1. **Switch the Plus on, press the keypad's 6 1 time, and put QLGames in `mdv1_`**: the keypad's 7,
-   Tab, Down 5 times to QLGames, 1, and the keypad's 7.
+   Tab, Down five times to QLGames, 1, and the keypad's 7.
 
    One press makes red and green both black, which suits the menu and Pirate.
 
@@ -30,4 +30,4 @@ Breakout and Hunt.
 
 ## What next
 
-[Sector X](sector-x.md) is a shooting game in space.
+[Full House](full-house.md) is a game of poker.

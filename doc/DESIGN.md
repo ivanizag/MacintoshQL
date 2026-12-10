@@ -58,14 +58,14 @@ its QL use (the 128K mode).
 ### The disk and the loader
 MacintoshQL starts from a SCSI disk, with no floppy: the usual setup is a
 BlueSCSI with the disk image on its SD card.
-[tools/mqlhd.py](tools/mqlhd.py) makes the image, as
+[tools/mqlhd.py](../tools/mqlhd.py) makes the image, as
 [cpm68kmac](https://github.com/ivanizag/cpm68kmac) does its bootable disks:
 
 | Where | What |
 |---|---|
 | block 0 | driver descriptor map; `MQLBOOT!`, then the boot partition's first block and size, at `$60` |
 | 1–63 | Apple partition map |
-| `Apple_Driver` | [src/hdboot](src/hdboot/hdboot.asm), cpm68kmac's boot driver in QMAC: the ROM loads and calls it, and it makes a read-only drive of the boot partition |
+| `Apple_Driver` | [src/hdboot](../src/hdboot/hdboot.asm), cpm68kmac's boot driver in QMAC: the ROM loads and calls it, and it makes a read-only drive of the boot partition |
 | `MQLBOOT` | our boot blocks, then the hardware layer and Minerva |
 | `MacintoshQL_MDV` | the eight microdrives: a block saying which drives have a cartridge, then 344 blocks a drive |
 
@@ -80,9 +80,9 @@ our own 5380 driver.
 
 ### Our hardware layer
 Code of our own, resident at the top of RAM, in QMAC like Minerva
-([src/hal](src/hal)). Its code is position independent (QMAC defaults to
+([src/hal](../src/hal)). Its code is position independent (QMAC defaults to
 PC-relative addressing). Its variables are at fixed addresses, `hal_base`
-plus offsets from [src/inc/hal](src/inc/hal), the way QDOS keeps its system
+plus offsets from [src/inc/hal](../src/inc/hal), the way QDOS keeps its system
 variables. The start of that block is a status block that tests and
 debuggers read: the counters, and the record of any unexpected exception.
 Nothing refers to a label by its absolute address. QLINK would put a run-time
@@ -95,7 +95,7 @@ the build on QMAC's warning 5F to keep it from happening.
   fraction spread over ticks. The 60.15 Hz VBL paces the screen refresh.
 - **Splash screen.** As soon as it starts, the hardware layer draws what
   MacintoshQL is on the Mac's screen: the name, the version, a line on what
-  it does, the repository's address ([src/hal/splash.asm](src/hal/splash.asm)).
+  it does, the repository's address ([src/hal/splash.asm](../src/hal/splash.asm)).
   The version is the Makefile's `VERSION`, `git describe` if not given and
   the tag in a release, which `tools/mkversion.py` writes to
   `src/inc/version` for the splash to include. The bars above and below
@@ -140,9 +140,9 @@ the build on QMAC's warning 5F to keep it from happening.
     the United States, British, Spanish, German and French keyboards of the
     Plus, chosen on the disk (`mqlhd.py keyboard`). They were taken from
     each country's System 6 (its `KCHR`, with the `itlk` remapping for the
-    Plus keyboard, kind 11) by [tools/kchr.py](tools/kchr.py) into
-    [keyboards](keyboards), and made into tables by
-    [tools/mkkeys.py](tools/mkkeys.py), mapped to the QL's character set.
+    Plus keyboard, kind 11) by [tools/kchr.py](../tools/kchr.py) into
+    [keyboards](../keyboards), and made into tables by
+    [tools/mkkeys.py](../tools/mkkeys.py), mapped to the QL's character set.
     Shift and Caps Lock work as on the Mac. Option types the layout's
     third character on the key if it has one (@ on the Spanish G), and is
     ALT on the others; Command is CTRL. Dead keys put their accent on the
@@ -154,7 +154,7 @@ the build on QMAC's warning 5F to keep it from happening.
     and = come from the keyboard as arrows with Shift around them, and an
     arrow within a tick of Shift going down is taken as one of them.
   - The keypad's **0 shows a diagram of the keyboard** over the QL's screen,
-    Key Caps style ([src/hal/kcaps.asm](src/hal/kcaps.asm)): what each key
+    Key Caps style ([src/hal/kcaps.asm](../src/hal/kcaps.asm)): what each key
     types, in Minerva's fonts, with the layers of Shift, Caps Lock and
     Option as they are held. Characters typed with Option are inverted, dead
     keys underlined. While it is shown, keys other than the modifiers do
@@ -180,7 +180,7 @@ the build on QMAC's warning 5F to keep it from happening.
   flags, as Minerva does, keeps that in `hv_sv` for everything of ours that
   reads them, and clears them first: Minerva's first trap reads them before
   it does, and there our old slave block table would give it `$ffffffff`.
-- **SCSI.** A polled NCR 5380 driver ([src/hal/scsi.asm](src/hal/scsi.asm)):
+- **SCSI.** A polled NCR 5380 driver ([src/hal/scsi.asm](../src/hal/scsi.asm)):
   arbitration and selection, the command, status and messages by hand, and
   the data through the pseudo DMA addresses, blind within a block once the
   chip asks for it, as Apple's SCSI Manager does on the Plus. READ(10) and
@@ -216,7 +216,7 @@ as Toolkit II is.
 
 The Mac's mouse is a QIMI, the QL mouse interface the pointer environment's
 ptr_gen drives by itself (`ee/ptr/gen_asm` in the SMSQ/E sources), in
-[src/hal/mouse.asm](src/hal/mouse.asm). ptr_gen takes a QIMI to be there if
+[src/hal/mouse.asm](../src/hal/mouse.asm). ptr_gen takes a QIMI to be there if
 the word at `$1BF9C` is not zero (on a QL without one it reads the clock,
 which ptr_gen has just set to zero), reads the buttons there at each poll,
 bit 5 HIT and bit 4 DO, 0 while pressed, and counts a step of the pointer
@@ -259,7 +259,7 @@ handlers stay on QDOS's supervisor stack. In our copy of the vector table,
 autovector 1 points at our VIA handler and autovector 2 at our SCC handler.
 QL programs never write vectors, which are in ROM on a QL.
 
-Our patches are unified diffs in [minerva/patches](minerva/patches),
+Our patches are unified diffs in [minerva/patches](../minerva/patches),
 applied to a copy of the pinned upstream sources at build time. Upstream
 stays untouched, and `./dmake verify-minerva` still rebuilds the release.
 
@@ -268,7 +268,7 @@ The directory driver (`dd/`) and `md_serve`, the server that runs as
 sectors pass under the head, stay as they are. They keep the map, medium
 names and slave blocks. Only the tape primitives (`md_sectr`, `md_read`,
 `md_verin`, `md_write`, `md_formt`) are replaced
-([src/hal/mdv.asm](src/hal/mdv.asm)). They work on an image in RAM, in the
+([src/hal/mdv.asm](../src/hal/mdv.asm)). They work on an image in RAM, in the
 QLay `.mdv` format MAME also reads: 255 slots of 686 bytes, each with its
 preambles, header, block and checksums as on tape. Each drive's head is a
 slot number, plus whether it sits between a header and its block. While
@@ -302,7 +302,7 @@ through to the place of its drive; a FORMAT in an empty drive takes a free
 place. A disk with no shelf gets one at the start, empty.
 
 The keypad's 7 shows the drives and the shelf over the QL's screen
-([src/hal/drives.asm](src/hal/drives.asm)), while the QL goes on running
+([src/hal/drives.asm](../src/hal/drives.asm)), while the QL goes on running
 under it; keys go to it and not to the QL. Putting a cartridge in a drive
 reads its place into the drive's image (`hal_mdput`), and Minerva sees a new
 medium as it would after a swap on a real QL. A drive that is running
@@ -329,10 +329,10 @@ each.
 ## Building
 
 `./dmake` runs `make` in the build container
-([docker/Dockerfile](docker/Dockerfile)). Minerva is built with the tools
+([docker/Dockerfile](../docker/Dockerfile)). Minerva is built with the tools
 it was written for: Quanta's **QMAC** 1.06 and **QLINK**, QDOS programs
 run in **sQLux** with no window. QMake is replaced by
-[tools/qlmake.py](tools/qlmake.py), which reads `ROM/link` and the `cct`
+[tools/qlmake.py](../tools/qlmake.py), which reads `ROM/link` and the `cct`
 files and does three things:
 - assembles the sources in sQLux runs side by side, one a processor, each
   with its share, the biggest sources first (`EW dev8_QMAC,#3;...`, with
@@ -343,7 +343,7 @@ files and does three things:
 
 QMAC and QLINK are freeware for non-commercial use. They are downloaded
 when the image is built, checked against a SHA-256, and kept out of the
-repository. [tools/qdoszip.py](tools/qdoszip.py) unpacks them with their
+repository. [tools/qdoszip.py](../tools/qdoszip.py) unpacks them with their
 QDOS headers (the data space of a job), which a plain unzip loses.
 
 `./dmake verify-minerva` rebuilds the unmodified 1.98j4 and compares it
@@ -367,7 +367,7 @@ Things learnt on the way:
 ## Testing
 
 Go tests import izmac as a package (`replace ../izmac`), in
-[tests](tests): `go test ./tests/` after `./dmake`. They take the Plus ROM
+[tests](../tests): `go test ./tests/` after `./dmake`. They take the Plus ROM
 from `MACPLUS_ROM` or `~/.cache/macql/macplus.rom`, downloading it there the
 first time. Its CPU is cycle
 exact, but it doesn't model the bus contention of video and sound, so the
@@ -475,4 +475,4 @@ Bus contention will not be modelled.
   archive.org items `all-mac-os-system-6-disk-images` (US 6.0.7, British
   and Spanish 6.0.5) and `apple-mac-os-6-italiano-raccolta-di-mrgass`
   (German 6.0.5, French 6.0.4). Only what we took from them is here, in
-  [keyboards](keyboards).
+  [keyboards](../keyboards).

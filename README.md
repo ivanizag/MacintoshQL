@@ -2,7 +2,7 @@
 
 Unmodified Sinclair QL software running natively on a Macintosh Plus with
 4 MB, on a Minerva ROM adapted to the Mac's hardware. Work in progress: see
-[DESIGN.md](DESIGN.md) for the design and the phases.
+[doc/DESIGN.md](doc/DESIGN.md) for the design and the phases.
 
 ## Downloading
 
@@ -12,7 +12,7 @@ to:
 
 - `macql-basic.hda`: Minerva and Toolkit II with empty drives, to start
   SuperBASIC
-- `macql-classics.hda`: 16 well known QL programs
+- `macql-classics.hda`: 15 well known QL programs
 - `macql-library.hda`: the whole library of QL software that works
 - `mqlhd.py`, with `qdoszip.py` beside it: the script to work with the
   disks, to put cartridges on the shelf and in the drives, take them off
@@ -82,9 +82,12 @@ each is and whether it works, or why not. Nothing downloaded is in this
 repository. `tools/getsoft.py library DISK --all` puts in all that can be
 started, working or not; `survey` makes the cartridges for the test that
 tries them all (`tests/software_test.go`). `./dmake classics` makes
-`build/classics.hda`, a smaller disk with 16 of the best known, on 17 cartridges (Trek takes two): the Psion
+`build/classics.hda`, a smaller disk with 15 of the best known, on 16 cartridges (Trek takes two): the Psion
 suite (Quill, Archive, Abacus, Easel), Psion Chess, Sinclair's games
 cartridge, and the games the list marks `classic`.
+
+What does not work, and why when the reason is known, is in
+[doc/unsupported.md](doc/unsupported.md).
 
 ### Toolkit II
 
