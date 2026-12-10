@@ -1,5 +1,5 @@
---- a/ss/int2.asm	2026-12-09 18:17:25.839366244 +0100
-+++ b/ss/int2.asm	2026-12-09 18:17:25.848813157 +0100
+--- a/ss/int2.asm
++++ b/ss/int2.asm
 @@ -12,6 +12,8 @@
  
          section ss_int2
@@ -31,7 +31,16 @@
          assert  1<<4,pc.intre,pc.intrf<<1
          lsl.b   #4,d7           check for external or frame interrupts
          bcs.s   exint
-@@ -109,9 +113,7 @@
+@@ -65,6 +69,8 @@
+ exint
+         moveq   #sv_i2lst-sv_i2lst,d4 set offset of int 2 list from int 2 list
+         jsr     ss_tlist(pc)    do all external interrupt tasks
++        bclr    #4,hal_intr     MacintoshQL: clear the external interrupt, a
++*                               step of the mouse (the hardware layer's mouse.asm)
+         moveq   #pc.intre,d7    clear external
+ clearint
+         or.b    sv_pcint(a6),d7 get current interrupt mask
+@@ -109,9 +115,7 @@
          moveq   #1,d3           just one poll since last time!!
          moveq   #sv_plist-sv_i2lst,d4 set offset of poll list from int 2 list
          jsr     ss_tlist(pc)    scan the list

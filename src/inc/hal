@@ -167,6 +167,9 @@ hv_sv    ds.l   1       Minerva's system variables: $28000, $30000 with two scre
 hv_dpl   ds.w   1       the place of the shelf chosen
 hv_dtop  ds.w   1       the first place shown
 hv_dop   ds.w   1       the place chosen before the key
+* the mouse
+hv_msx   ds.w   1       its steps waiting, right less left
+hv_msy   ds.w   1         and down less up
 hv_end
 
 cm.n     equ    5       the ways hv_cmap maps the colours

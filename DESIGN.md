@@ -33,6 +33,7 @@ $000000-$00BFFF  Minerva, patched (could grow up to $17FFF if the ROM port is le
 $00C000-$00FFFF  the ROM port: Toolkit II, found by Minerva's ROM scan ($4AFB0001)
 $018000-$01BFFF  QL I/O area, now plain RAM. Minerva's writes land there harmlessly;
                    $18063 display control is read at each VBL (mode 4/8, screen 0/1)
+                   $1BF9C and $1BFBC: the mouse, as a QIMI (mouse.asm)
 $020000-$227FFF  QL screen 0/1, system variables, then RAM (2080K; a 640K setting
                  for old software that misbehaves above 1 MB)
 $22A570-$37FFFF  the eight microdrive images, QLay format, 174 930 bytes each
@@ -206,6 +207,31 @@ table, for Minerva) on the cartridge, and LRESPRs them in lines 1 and 2 of
 its boot. `hot_rext` is left out: hotkeys, which nothing here needs, and
 13K that some cartridges have not to spare. It is downloaded into the cache
 as Toolkit II is.
+
+### The mouse
+
+The Mac's mouse is a QIMI, the QL mouse interface the pointer environment's
+ptr_gen drives by itself (`ee/ptr/gen_asm` in the SMSQ/E sources), in
+[src/hal/mouse.asm](src/hal/mouse.asm). ptr_gen takes a QIMI to be there if
+the word at `$1BF9C` is not zero (on a QL without one it reads the clock,
+which ptr_gen has just set to zero), reads the buttons there at each poll,
+bit 5 HIT and bit 4 DO, 0 while pressed, and counts a step of the pointer
+at each external interrupt, from `$1BFBC`: bit 2 a step in x, bit 4 to the
+right, bit 5 a step in y, bit 0 up. Those are plain RAM here, with the
+buttons in them from the start. Programs that know nothing of a QIMI never
+look there.
+
+The edges of the Mac mouse's X1 and Y1 interrupt on level 2, through the
+carrier detect inputs of the SCC's two channels; the handler reads RR0,
+then X2 or Y2 on the VIA's port B, which give the direction, then resets
+the external status, and adds the step to those waiting. A QIMI's
+interrupt is acknowledged by a read of `$1BFBE`, which RAM doesn't notice,
+so the steps go to Minerva at each frame instead, before the frame
+interrupt, up to 32 of them: for each, the step goes in `$1BFBC`, the
+external bit up in `hal_intr`, and Minerva's level 2 entry is called with a
+frame for its `rte` to come back by. Its `exint` runs the external interrupt
+list, ptr_gen's server in it, and clears the bit (`02-int2.diff`). The
+button is HIT, or DO with Option held.
 
 ### Minerva patches
 Minerva's QL-specific hardware access all goes through `inc/pc` (ZX8302)
@@ -413,12 +439,11 @@ Bus contention will not be modelled.
 - **Protection of the ROM area:** no MMU, so check the vector page every
   frame and restore it from the pristine copy; a checksum of the rest of
   Minerva in the status block, to see when a program writes over it.
-- **The mouse, as the pointer environment's pointer:** to find out whether
-  ptr_gen drives the QIMI interface by itself, so that the hardware layer
-  need only make the Mac's mouse look like one, or whether it takes a
-  driver of our own. One button: a click is HIT, Option or Command with a
-  click is DO. And later, if wanted, the pointer environment loaded at
-  boot, for everything, rather than by the programs that want it.
+- **The mouse's speed on a real Plus:** ptr_gen accelerates by the steps
+  that come in a poll, and a Mac mouse's step need not be a QIMI mouse's;
+  to be tried by hand, and scaled in mouse.asm if it feels wrong. And later,
+  if wanted, the pointer environment loaded at boot, for everything, rather
+  than by the programs that want it.
 - **Supercharge:** programs compiled with it halt with "bad parameter" at
   their first WINDOW or OPEN; to be looked at, whether it is Minerva's or
   ours.

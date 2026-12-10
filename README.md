@@ -73,8 +73,8 @@ The programs that want the pointer environment (overlapping windows, the
 pointer, menus) have it on their cartridge: `ptr_gen` and `wman`, from
 Dilwyn Jones's page, which their boot loads first. The catalogue marks them
 `PE`. Once loaded it stays until the QL is reset, and loading it again does
-no harm. With no mouse yet, the arrows move the pointer, Space is HIT and
-ENTER is DO.
+no harm. The Mac's mouse moves its pointer: a click is HIT, and Option with a
+click is DO. The arrows, Space (HIT) and ENTER (DO) work too.
 
 The keys type what their keycaps say, on the Plus keyboard of the layout
 chosen: Option types the third character a key has (@ on the Spanish G) and

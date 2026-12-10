@@ -25,6 +25,7 @@
 
         xdef    hal_via,hal_l1,hal_poll
         xref    hal_scr,hal_rtc,hal_kbin,hal_kbsr,hal_kbtk,hal_snd,hal_sini
+        xref    hal_msin,hal_msdo
 
         include 'dev7_mql_inc_mac'
         include 'dev7_mql_inc_hal'
@@ -41,10 +42,11 @@ pc.intrg equ    1<<0            the gap interrupt
 hal_via
         move.b  #$7f,via_ier    no VIA interrupts while we set it
         move.b  #$7f,via_ifr    and none pending
-        lea     scc_brd,a0      no SCC interrupts at all: the ROM had the
-        tst.b   (a0)            mouse on them. A read resets the pointer,
-        move.b  #9,scc_bwr      then WR9 = 0 turns the master interrupt
-        clr.b   scc_bwr         enable off for both channels
+        lea     scc_brd,a0      no SCC interrupts but the mouse's: a read
+        tst.b   (a0)            resets the pointer, then WR9 = 0 turns the
+        move.b  #9,scc_bwr      master interrupt enable off for both
+        clr.b   scc_bwr         channels, till hal_msin turns it on
+        bsr     hal_msin
         move.b  via_acr,d0
         and.b   #255-via.acrt1,d0
         or.b    #via.t1fr,d0
@@ -67,6 +69,10 @@ hal_l1
         beq.s   done
         move.l  hv_qli2(a0),d0
         beq.s   done            no Minerva: the tick is just counted
+        btst    #3,d2           a frame: the mouse first
+        beq.s   nomouse
+        jsr     hal_msdo
+nomouse
         or.b    d2,hal_intr     the interrupts for Minerva
         move.l  12(sp),a0       a0 as it was
         move.l  d0,12(sp)       Minerva's level 2 entry over it, for the rts

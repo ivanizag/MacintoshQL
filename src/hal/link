@@ -6,6 +6,7 @@ input dev7_mql_hal_screen_rel
 input dev7_mql_hal_ipc_rel
 input dev7_mql_hal_rtc_rel
 input dev7_mql_hal_kbd_rel
+input dev7_mql_hal_mouse_rel
 input dev7_mql_hal_layouts_rel
 input dev7_mql_hal_kcaps_rel
 input dev7_mql_hal_drives_rel
