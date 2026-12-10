@@ -4,7 +4,7 @@ name: release
 # them in a draft release named after the tag, to be checked and published
 # by hand from the Releases page:
 #   macql-basic.hda     Minerva and Toolkit II, empty drives: SuperBASIC
-#   macql-classics.hda  the 16 best known QL programs
+#   macql-classics.hda  16 of the best known QL programs, on 17 cartridges
 #   macql-library.hda   the whole library of QL software that works
 #   mqlhd.py            the script to work with the images: drives, shelf,
 #   qdoszip.py            cartridges and keyboard layout; it needs qdoszip.py

@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/ivanizag/izmac"
+	mac "github.com/ivanizag/izmac/activities"
 	"github.com/ivanizag/izmac/operator"
 	"github.com/ivanizag/izmac/storage"
 )
@@ -35,6 +36,13 @@ func TestActivityScreenshots(t *testing.T) {
 	}
 	t.Run("first-steps", firstStepsScreenshots)
 	t.Run("colour-maps", colourMapsScreenshots)
+	t.Run("classics", classicsScreenshots)
+	t.Run("quill", quillScreenshots)
+	t.Run("archive", archiveScreenshots)
+	t.Run("abacus", abacusScreenshots)
+	t.Run("easel", easelScreenshots)
+	t.Run("chess", chessScreenshots)
+	t.Run("games", gamesScreenshots)
 }
 
 const (
@@ -147,4 +155,100 @@ func mapColours(t *testing.T, m *izmac.Mac, presses int) {
 		press(t, m, "Keypad6")
 		m.RunFrames(30)
 	}
+}
+
+// The places of the cartridges on the shelf of the classics disk
+const (
+	placeAssault   = 2
+	placeCavern    = 3
+	placeMetropol  = 4
+	placeQbert     = 5
+	placeQLGames   = 6
+	placeSpeed     = 7
+	placeChess     = 8
+	placeQuill     = 9
+	placeArchive   = 10
+	placeAbacus    = 11
+	placeEasel     = 12
+	placeSectorX   = 13
+	placeFullhouse = 14
+	placeMcrunch   = 15
+	placeRockfall  = 16
+	placeTrek1     = 17
+	placeTrek2     = 18
+	placeBlank1    = 19
+)
+
+// switchOn runs a Plus from switching on to Minerva's start screen, the
+// ROM's memory test and the splash on the way
+func switchOn(t *testing.T, m *izmac.Mac) {
+	t.Helper()
+	m.RunFrames(32 * 60)
+}
+
+/*
+toDrive puts a cartridge of the shelf in a drive, as the drives overlay does
+it: the keypad's 7 shows it, Tab goes to the shelf the first time, Up and
+Down go to the cartridge, its drive's number puts it there, and the keypad's
+7 takes the overlay away. from is the place the shelf's cursor is at, the
+first one the first time, and fromShelf whether the cursor is already on
+the shelf: the overlay remembers both.
+*/
+func toDrive(t *testing.T, m *izmac.Mac, place, from int, fromShelf bool, drive string) {
+	t.Helper()
+	press(t, m, "Keypad7")
+	m.RunFrames(30)
+	if !fromShelf {
+		press(t, m, "Tab")
+	}
+	for ; from < place; from++ {
+		press(t, m, "Down")
+	}
+	for ; from > place; from-- {
+		press(t, m, "Up")
+	}
+	press(t, m, drive)
+	press(t, m, "Keypad7")
+	m.RunFrames(30)
+}
+
+/*
+startClassic is what each page of the classics has the reader do: switch
+on, choose the colour map, put the program's cartridge in mdv1_ and start
+the QL with the key it wants, F1 unless it says otherwise
+*/
+func startClassic(t *testing.T, place int, presses int, key string) *izmac.Mac {
+	t.Helper()
+	m := plusWith(t, classicsDisk)
+	switchOn(t, m)
+	mapColours(t, m, presses)
+	toDrive(t, m, place, 1, false, "1")
+	press(t, m, key)
+	return m
+}
+
+/*
+withBlank puts a program's cartridge in mdv1_ and the first blank cartridge
+in mdv2_, for it to save to, in one visit to the drives, and takes a
+picture of them when given an album
+*/
+func withBlank(t *testing.T, m *izmac.Mac, place int, album *mac.Album) {
+	t.Helper()
+	press(t, m, "Keypad7")
+	m.RunFrames(30)
+	press(t, m, "Tab")
+	for i := 1; i < place; i++ {
+		press(t, m, "Down")
+	}
+	press(t, m, "1")
+	for i := place; i < placeBlank1; i++ {
+		press(t, m, "Down")
+	}
+	press(t, m, "2")
+	m.RunFrames(30)
+	if album != nil {
+		must(t, album.Screenshot(m, "drives"))
+	}
+	press(t, m, "Keypad7")
+	m.RunFrames(30)
 }

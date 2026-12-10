@@ -277,8 +277,8 @@ TheWall | https://www.sinclairql.net/djw/games/the_wall.zip | 15505689758442299a
 TheWallSou | https://www.sinclairql.net/djw/games/the_wall_source.zip | b2223093fe69e09c4103a85bdf34d9b90390ab4811a96bdd2005109d927c40c5 | no: the sources of The Wall
 Threes | https://www.sinclairql.net/djw/games/threes.zip | 31fa878080dc2486d3e00f8ef4167b52a41a0ef261dbce558d6d37ad89e15498 | ok
 Trek | https://www.sinclairql.net/djw/games/trek.zip | 2de14b0a8211516296b519af664086e65ee4bcea84e8dbbc6b96c340adc0482e | dup: the same program as Strek
-Trek1 | https://www.sinclairql.net/djw/games/trek1.zip | 417c65353e0203bbf3fbbb43b74c63062e709f5920c097e2ac124a5bff69f6da | ok | classic
-Trek2 | https://www.sinclairql.net/djw/games/trek2.zip | 40ed8db11abcccc4233152cba12a69ea3f38d6ed2e6df912ed6ec28927c5a03f | ok
+Trek1 | https://www.sinclairql.net/djw/games/trek1.zip | 417c65353e0203bbf3fbbb43b74c63062e709f5920c097e2ac124a5bff69f6da | ok | note: its title and instructions; for the game, put Trek2 in mdv1_ at the title, then F2 | classic
+Trek2 | https://www.sinclairql.net/djw/games/trek2.zip | 40ed8db11abcccc4233152cba12a69ea3f38d6ed2e6df912ed6ec28927c5a03f | ok | note: the game of Trek1, which asks for it in mdv1_ | classic
 TrollEngli | https://www.sinclairql.net/djw/games/troll_english.zip | 5e139d0665eddcd3a0ecc009bf6866d8718414fba743cf35884d4e0b33b5bd3c | ok
 TrollFrenc | https://www.sinclairql.net/djw/games/troll_french.zip | c64a1a4d853d5707a3c8c3e25cf1b0a3d23e6648f2c1f2ae0e86e8cc199cce5b | ok
 Tron | https://www.sinclairql.net/djw/games/tron.zip | 046820bdb9a7ce54fe960d948fe145ae6c17f6f0fc4832c516ee259df9cfd153 | ok

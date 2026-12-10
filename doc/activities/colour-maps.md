@@ -121,4 +121,5 @@ off.
 
 ## What next
 
-Back to [the activities](README.md), for the programs of the classics disk.
+[The classics disk](classics.md) has sixteen QL programs to try, each with
+its own page and its own map.

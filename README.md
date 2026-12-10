@@ -82,7 +82,7 @@ each is and whether it works, or why not. Nothing downloaded is in this
 repository. `tools/getsoft.py library DISK --all` puts in all that can be
 started, working or not; `survey` makes the cartridges for the test that
 tries them all (`tests/software_test.go`). `./dmake classics` makes
-`build/classics.hda`, a smaller disk with the 16 best known: the Psion
+`build/classics.hda`, a smaller disk with 16 of the best known, on 17 cartridges (Trek takes two): the Psion
 suite (Quill, Archive, Abacus, Easel), Psion Chess, Sinclair's games
 cartridge, and the games the list marks `classic`.
 
