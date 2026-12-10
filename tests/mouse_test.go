@@ -118,3 +118,25 @@ func changedArea(a, b image.Image) image.Rectangle {
 	}
 	return r
 }
+
+/*
+The SCC on a Plus wants 2.2 microseconds between accesses, and nothing makes
+the processor wait for them: the HAL leaves the time itself, setting the chip
+up for the mouse and taking its interrupts. izmac counts the accesses that
+come too soon, which a real machine may get wrong.
+*/
+func TestTheSCCIsGivenItsTime(t *testing.T) {
+	m := bootBasic(t)
+	for i := 0; i < 20; i++ {
+		m.MoveMouse(2, 1)
+		m.RunFrames(2)
+	}
+	m.SetMouseButton(true)
+	m.RunFrames(5)
+	m.SetMouseButton(false)
+	m.RunFrames(5)
+
+	if got := m.SCCRecoveryViolations(); got != 0 {
+		t.Errorf("the SCC was reached too soon %v times", got)
+	}
+}
