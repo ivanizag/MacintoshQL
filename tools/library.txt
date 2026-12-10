@@ -185,7 +185,7 @@ McrunchFlp | https://www.sinclairql.net/djw/games/mcrunch_flp.zip | 03b0aed14f9b
 McrunchMdv | https://www.sinclairql.net/djw/games/mcrunch_mdv.zip | 158b539a053ac671c505e5da9d5d79ba2feea9e4099cf621cc51a847d39736e1 | dup: the same game as McrunchFlp
 Memo | https://www.sinclairql.net/djw/games/memo.zip | 2f5ffb4dd53e4f29f29530d871d4ea17d045338a2b25c1da5961a52f4b8619cd | ok | pe
 Minefld | https://www.sinclairql.net/djw/games/minefld.zip | c22a713ecc87121207f7fc76c9637e1ecd2015ad506aa334095feb02e15cd568 | ok | pe | note: asks for a disk with the pointer environment: press ESC, it is loaded
-Mines | https://www.sinclairql.net/djw/games/mines.zip | 9dc14b881c251d2eefdac4106a92ff75cf24e1eb25660d575f30da7711d67445 | ok | boot: EXEC_W mdv1_english_Mines_exe | pe
+Mines | https://www.sinclairql.net/djw/games/mines.zip | 9dc14b881c251d2eefdac4106a92ff75cf24e1eb25660d575f30da7711d67445 | ok | boot: EXEC_W mdv1_english_Mines_exe | pe | classic
 Mineswee | https://www.sinclairql.net/djw/games/mineswee.zip | 50c80e3451d7b76595461f7bb72bee92f37997f06b8957cdb03bfd85017eb4a5 | ok | pe
 Miseryguts | https://www.sinclairql.net/djw/games/miseryguts.zip | 4eb0d396547d8d36acd1d16673b9bccf5d35e7bdc9d3304d5626478d2f4c6224 | ok
 Missionx | https://www.sinclairql.net/djw/games/missionx.zip | 018c6259b17f6f36fb6c29daad3a527d979365ad0aa5e4023687c78d72051917 | ok

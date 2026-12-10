@@ -22,7 +22,7 @@ it there.
    green both white, which suits Quill's text.
 
 2. **Put Quill in `mdv1_` and Blank1 in `mdv2_`**: press the keypad's 7, Tab,
-   Down eight times to Quill, and 1; then Down nine times to Blank1, and 2.
+   Down eight times to Quill, and 1; then Down ten times to Blank1, and 2.
 
    ![Quill in mdv1_ and Blank1 in mdv2_](images/quill/drives.png)
 

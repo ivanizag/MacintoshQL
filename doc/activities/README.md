@@ -35,7 +35,7 @@ QL in each of them, and which one suits what.
 
 <a href="classics.md"><img src="images/classics/drives.png" width="320" alt="The drives and the shelf"></a>
 
-Fifteen well known QL programs on sixteen cartridges: the catalogue, the
+Sixteen well known QL programs on seventeen cartridges: the catalogue, the
 drives overlay of the keypad's 7, and how to put a cartridge in a drive and
 start its program.
 
@@ -71,6 +71,13 @@ line.
 <a href="chess.md"><img src="images/chess/3d.png" width="320" alt="The chess board in 3D"></a>
 
 A move with the cursor, the computer's answer, and the board in 3D.
+
+### [Minesweeper with the mouse](mines.md)
+
+<a href="mines.md"><img src="images/mines/opened.png" width="320" alt="Minesweeper"></a>
+
+The pointer environment, with the Plus's mouse as a QL's: a click opens a
+cell of the minefield, and an Option-click marks a mine.
 
 ### The games
 

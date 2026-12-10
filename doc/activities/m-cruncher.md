@@ -30,4 +30,4 @@ cruncher that eats its way through a maze, chased round it.
 
 ## What next
 
-[Rock-Fall](rockfall.md) digs for diamonds.
+[Minesweeper](mines.md) is played with the mouse.
