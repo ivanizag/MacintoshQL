@@ -45,7 +45,7 @@ tools/mqlhd.py keyboard build/macql.hda es          # us, uk, es, de or fr
 ### A library of QL software
 
 `./dmake library` makes `build/library.hda`: a disk with the QL programs
-that were found to work on MacintoshQL, 130 of them, each on its cartridge
+that were found to work on MacintoshQL, 149 of them, each on its cartridge
 of the shelf, and a catalogue in mdv1_ that lists them. The programs are
 freeware from Dilwyn Jones's QL pages; [tools/getsoft.py](tools/getsoft.py)
 downloads them into `build/soft/cache` (or `MQL_CACHE`), checking each
@@ -53,7 +53,19 @@ download's SHA-256, and [tools/library.txt](tools/library.txt) says what
 each is and whether it works, or why not. Nothing downloaded is in this
 repository. `tools/getsoft.py library DISK --all` puts in all that can be
 started, working or not; `survey` makes the cartridges for the test that
-tries them all (`tests/software_test.go`).
+tries them all (`tests/software_test.go`). `./dmake classics` makes
+`build/classics.hda`, a smaller disk with the 16 best known: the Psion
+suite (Quill, Archive, Abacus, Easel), Psion Chess, Sinclair's games
+cartridge, and the games the list marks `classic`.
+
+### Toolkit II
+
+The disks have Toolkit II, version 2.36, in the QL's ROM port, at `$C000`,
+as most QLs had it: the keywords most QL software of later years takes for
+granted (ALCHP, FLEN, CURSEN, WCOPY, EX, DATA_USE and many more). The build
+downloads it from Marcel Kilgus's release into `build/soft/cache`: it is
+free to use, but not part of this repository. `TOOLKIT= ./dmake` builds a
+disk with Minerva alone.
 
 The keys type what their keycaps say, on the Plus keyboard of the layout
 chosen: Option types the third character a key has (@ on the Spanish G) and
