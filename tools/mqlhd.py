@@ -19,6 +19,7 @@
     tools/mqlhd.py remove DISK CARTRIDGE
                                     a cartridge off the shelf, for good
     tools/mqlhd.py list DISK        the drives, the shelf and the keyboard
+    tools/mqlhd.py files SOURCE     the files of a cartridge
     tools/mqlhd.py keyboard DISK NAME
                                     the keyboard layout the keys type
 
@@ -99,6 +100,7 @@ DIR_SECTOR = 245
 MAP_FREE, MAP_MAP, MAP_NONE = 0xfd00, 0xf800, 0xff00
 HDR = 64                        # a QDOS file header
 NAME_MAX = 36
+GAP = 12                        # slots between the blocks of a file
 
 
 # The disk
@@ -383,15 +385,34 @@ def header(name, length, ftype=0, datas=0, xtra=0):
     return bytes(h)
 
 
-def cartridge(name, files):
+def cartridge(name, files, keep=False):
     """a QLay image of a cartridge called name with files, each (name, data,
     type, data space), as FORMAT would leave it and then SAVE and SBYTES
-    fill it: the map in sector 0, the directory in sector 245 on"""
+    fill it: the map in sector 0, the directory in sector 245 on. With keep
+    the names are QDOS ones already, left as they are."""
     blocks = {}                         # sector: (file, block, data)
-    free = [s for s in range(SECTORS - 1, 0, -1) if s != DIR_SECTOR]
+    free = {s for s in range(1, SECTORS) if s != DIR_SECTOR}
+    at = [0]                            # the slot of the last block placed
+
+    def place():
+        """a sector for the next block: the first free one at least GAP
+        slots on along the tape from the last, so that a QL reading a file
+        a block at a time has the next one coming as it asks for it"""
+        if not free:
+            sys.exit(f'{name}: the files do not fit a cartridge')
+        for d in range(GAP, GAP + SLOTS):
+            s = SECTORS - (at[0] + d) % SLOTS     # the sector of that slot
+            if s in free:
+                free.discard(s)
+                at[0] = slot_of(s)
+                return s
+        raise AssertionError
     contents = [b'']                    # the directory, file 0, comes later
     for fname, data, ftype, datas in files:
-        fname = qdos_name(fname)
+        if not keep:
+            fname = qdos_name(fname)
+        elif not 0 < len(fname) <= NAME_MAX:
+            sys.exit(f'{fname!r}: a QDOS file name is 1 to {NAME_MAX} characters')
         contents.append(header(fname, HDR + len(data), ftype, datas) + data)
     directory = bytearray(header('', HDR * len(contents)))
     for c in contents[1:]:
@@ -401,10 +422,8 @@ def cartridge(name, files):
         for block in range(max(1, -(-len(body) // BLOCK))):
             if number == 0 and block == 0:
                 sector = DIR_SECTOR
-            elif not free:
-                sys.exit(f'{name}: the files do not fit a cartridge')
             else:
-                sector = free.pop(0)
+                sector = place()
             chunk = body[block * BLOCK:(block + 1) * BLOCK]
             blocks[sector] = (number, block, chunk + bytes(BLOCK - len(chunk)))
     cmap = bytearray(BLOCK)
@@ -435,6 +454,44 @@ def cartridge(name, files):
         at = slot_of(s) * SLOT
         image[at:at + len(part)] = part
     return bytes(image)
+
+
+def files_of(image):
+    """the files of a QLay image, each (name, data, type, data space), as
+    cartridge takes them: by the map in sector 0 and the directory, each
+    file's type and length from its own header, its first 64 bytes, which is
+    what QDOS reads (the directory's copy is not always the same)"""
+    sectors = {}
+    for s in range(SLOTS):
+        b = image[s * SLOT:(s + 1) * SLOT]
+        if b[10:12] == b'\xff\xff' and b[12] == 0xff:
+            sectors.setdefault(b[13], b[52:52 + BLOCK])
+    if 0 not in sectors:
+        return []
+    cmap, blocks = sectors[0], {}
+    for s in range(SECTORS):
+        f, n = cmap[2 * s], cmap[2 * s + 1]
+        if f < 0xf8 and s in sectors:
+            blocks.setdefault(f, {})[n] = sectors[s]
+    def body(f):
+        parts = blocks.get(f, {})
+        return b''.join(parts.get(n, bytes(BLOCK)) for n in range(max(parts, default=-1) + 1))
+    directory = body(0)
+    files = []
+    for i in range(1, struct.unpack('>I', directory[:4])[0] // HDR if directory else 0):
+        e = directory[i * HDR:(i + 1) * HDR]
+        length = struct.unpack('>I', e[:4])[0]
+        nlen = struct.unpack('>H', e[14:16])[0]
+        if not nlen or length < HDR:
+            continue                    # a file deleted
+        name = e[16:16 + nlen].decode('latin-1')
+        data = body(i)
+        own = data[:HDR]
+        if struct.unpack('>I', own[:4])[0] >= HDR:
+            e = own
+            length = struct.unpack('>I', e[:4])[0]
+        files.append((name, data[HDR:length], e[5], struct.unpack('>I', e[6:10])[0]))
+    return files
 
 
 def with_boot(name, files):
@@ -564,6 +621,8 @@ def main():
     p.add_argument('cartridge')
     p = sub.add_parser('list')
     p.add_argument('disk')
+    p = sub.add_parser('files')
+    p.add_argument('source')
     a = ap.parse_args()
 
     if a.cmd == 'new':
@@ -608,6 +667,11 @@ def main():
                     sh.set_drive(d, None)
             sh.set_entry(p, None)
             sh.save()
+    elif a.cmd == 'files':
+        image = source(a.source)
+        print(medium(image))
+        for name, data, ftype, datas in files_of(image):
+            print(f'  {name:<36} {len(data):>7} type {ftype}' + (f' data {datas}' if ftype == 1 else ''))
     else:
         print('keyboard', keyboard_of(a.disk))
         with Shelf(a.disk) as sh:

@@ -233,12 +233,41 @@ the two or three blocks it lies on, a few milliseconds; FORMAT writes the
 whole image and marks the drive as having a cartridge. Nothing waits in RAM,
 so a reset or switching off loses nothing.
 
+#### The shelf
+
+The partition is a shelf of cartridges, 16 places unless `mqlhd.py new
+--shelf N` says otherwise, and the eight drives hold places of it. Its first
+9 blocks say what is where: `MQLMDV02`, the number of places, a byte a
+drive (its place plus one, or 0), and from byte 512 an entry of 16 bytes a
+place, the medium name and whether the place has a cartridge. Then 344
+blocks a place, its QLay image. The hardware layer keeps the 9 blocks in RAM
+(`sh_head`), reads each drive's place at the start, and writes each sector
+through to the place of its drive; a FORMAT in an empty drive takes a free
+place. A disk with no shelf gets one at the start, empty.
+
+The keypad's 7 shows the drives and the shelf over the QL's screen
+([src/hal/drives.asm](src/hal/drives.asm)), while the QL goes on running
+under it; keys go to it and not to the QL. Putting a cartridge in a drive
+reads its place into the drive's image (`hal_mdput`), and Minerva sees a new
+medium as it would after a swap on a real QL. A drive that is running
+(`sv_mdrun`) is not changed. A whole drawing of it takes the time of eight
+frames, the characters drawn a pixel row at a time; a move draws only the
+two rows that change, and a scroll only the shelf, so that keys repeating
+are not lost.
+
+#### On the PC
+
 On the PC, `mqlhd.py put DISK N SOURCE` puts a cartridge in drive N: a QLay
 `.mdv`, a zip made on QDOS (its files on a new cartridge, with the QDOS
 headers that executables need), a directory of files, or `blank:NAME`.
 Without a `boot` file and with only one program, it adds a `boot` that
 starts it, so it runs at F1/F2 like a cartridge in mdv1 of a real QL.
-`get` takes a cartridge out as a `.mdv`, and `list` shows the drives.
+`add` puts cartridges only on the shelf, `insert` and `eject` move them
+between the shelf and the drives, `get` takes a copy as a `.mdv`, and `list`
+shows the drives and the shelf. Files are laid on a new cartridge 12 slots
+apart, as FORMAT and the QL's own SAVE do: one after another, the scatter
+load of a file over 8K missed the next block and waited a revolution for
+each.
 `MDV="1=game.zip 2=blank:Data" ./dmake` builds the disk with them.
 
 ## Building
@@ -299,8 +328,11 @@ timings it gives are optimistic. Keep margins.
 3. **QL programs.** SuperBASIC typed in, reporting through `SER1`, which
    goes out of the SCC modem port to izmac's capture. The same programs run
    on sQLux or a real QL for comparison.
-4. **Real software.** `.mdv` images, compared against saved screenshots
-   (repeatable with `-starttime`). Occasional runs on a real Plus.
+4. **Real software.** `tests/software_test.go` starts each cartridge that
+   `tools/getsoft.py survey DIR` made (`MQL_SOFTWARE=DIR/list.txt`), checks
+   that nothing goes wrong underneath, and saves screenshots after 2 and 4
+   seconds (`MQL_SHOTS`), which were looked at, one by one, to say what
+   works in `tools/library.txt`. Occasional runs on a real Plus.
 
 izmac pull requests expected:
 - `Poke`/`LoadAt` and `SetPC`/registers, for tests that skip the disk;
@@ -338,8 +370,9 @@ Bus contention will not be modelled.
    of five countries, and the keycaps diagram.
 5. ✅ Microdrive images in RAM, written through to the SCSI disk; the QL
    starts from SCSI with no floppy; cartridges made on the PC.
-6. Real software: QL programs from the internet run off the SCSI disk,
-   with a report of what works.
+6. ✅ Real software: the shelf of cartridges and the keypad's 7 to change
+   them; the library of 130 programs that work, out of 295 tried, and what
+   keeps the others out (`tools/library.txt`).
 
 ### ToDo, later
 
@@ -351,6 +384,13 @@ Bus contention will not be modelled.
 - **Protection of the ROM area:** no MMU, so check the vector page every
   frame and restore it from the pristine copy; a checksum of the rest of
   Minerva in the status block, to see when a program writes over it.
+- **Toolkit 2 and the pointer environment:** what keeps most of the
+  programs that don't work out of the library. Toolkit 2 is GPL now and
+  could be in ROM; the pointer environment (ptr_gen, wman) loads with
+  LRESPR, which is Toolkit 2's.
+- **Supercharge:** programs compiled with it halt with "bad parameter" at
+  their first WINDOW or OPEN; to be looked at, whether it is Minerva's or
+  ours.
 - **Mouse:** as cursor keys, or as a pointer for the software that knows
   one; to be decided.
 

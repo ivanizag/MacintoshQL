@@ -1,0 +1,394 @@
+#!/usr/bin/env python3
+"""Download QL software and make a disk with a shelf full of it.
+
+    tools/getsoft.py fetch                  download what tools/library.txt
+                                            lists into the cache
+    tools/getsoft.py library DISK [--all] [--shelf N] [--rom ROM]
+                                            a disk with every program that
+                                            works on the shelf, one a cartridge
+    tools/getsoft.py survey DIR [NAME ...] [--all]
+                                            the cartridges, as QLay images in
+                                            DIR, with a list.txt for the tests'
+                                            survey of real software
+                                            (tests/software_test.go)
+
+tools/library.txt says what there is: a program a line, where it comes from,
+the SHA-256 of what is downloaded, whether it works here and how it starts.
+Nothing downloaded goes in this repository: the files are kept in
+build/soft/cache, or the directory MQL_CACHE names, and a download that does
+not have the SHA-256 it had when the list was written is never used.
+
+Each program is made a cartridge of its own, named as the list names it,
+with a boot that starts it, so that it starts as a QL starts it, F1 running
+mdv1_boot, or with LRUN mdv1_boot. On the library's disk the cartridge in
+mdv1_ is its catalogue, with how to change the cartridges (the keypad's 7)
+and what is on the shelf. A cartridge is made from
+  - a QLay image (.mdv), in a zip or not: its files, read back, and its
+    boot, or one the list gives;
+  - a zip of QDOS files: what is in it, the directories taken away, files
+    for the PC (PDF, Word, pictures) left out, and its boot, or one the
+    list gives, or one made for its one program, a job (EXEC_W) or a
+    SuperBASIC one (LRUN).
+What the files say of a floppy or a hard disk (flp1_, win1_) is made mdv1_,
+in the boot, in SuperBASIC and in the programs (the same length): everything
+is on the one cartridge. Toolkit 2's ALCHP in SuperBASIC is made RESPR, which
+Minerva has, and lets a program use while jobs run.
+
+The lines of tools/library.txt:
+
+    NAME | URL | SHA-256 | VERDICT [| OPTION ...]
+
+VERDICT is 'ok' for a program that works, or 'no: why' for one that does not,
+or 'untested'. The OPTIONs:
+    member: PATH   the file in the zip downloaded that is the program, a
+                   QLay image or a zip
+    boot: LINE     the boot, a line of SuperBASIC (more, more lines)
+    start: KEY     the key that starts the QL for it, F1 if not said: F2 for
+                   one whose windows are those of a TV, F4 for one that
+                   wants the second screen's memory free
+    type: LINE     typed in once it is going, for the survey
+    drop: NAME     a file of the zip left off the cartridge, by its QDOS
+                   name (* and ? match any characters), to make room
+    note: TEXT     what to know about it, for the catalogue
+"""
+import argparse
+import fnmatch
+import hashlib
+import io
+import os
+import re
+import sys
+import time
+import urllib.parse
+import urllib.request
+import zipfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import mqlhd       # noqa: E402
+
+LIST = os.path.join(ROOT, 'tools', 'library.txt')
+CACHE = os.environ.get('MQL_CACHE') or os.path.join(ROOT, 'build', 'soft', 'cache')
+BUILD = os.path.join(ROOT, 'build')
+# files for the PC, of no use on a QL
+PC_FILES = ('.pdf', '.doc', '.docx', '.rtf', '.odt', '.jpg', '.jpeg', '.png',
+            '.gif', '.bmp', '.htm', '.html', '.css', '.ico', '.url', '.lnk')
+DEVICES = re.compile(rb'\b(?:flp|win|fdk|fdd|dev|ram|dos|nfa|sfa|mdv)[1-8]_', re.I)
+START_KEYS = {'F1': 'Keypad1', 'F2': 'Keypad2', 'F3': 'Keypad3', 'F4': 'Keypad4'}
+
+
+class Program:
+    def __init__(self, line, number):
+        fields = [f.strip() for f in line.split('|')]
+        if len(fields) < 4:
+            sys.exit(f'{LIST}:{number}: NAME | URL | SHA-256 | VERDICT')
+        self.name, self.url, self.sha, self.verdict = fields[:4]
+        if len(self.name) > 10:
+            sys.exit(f'{LIST}:{number}: {self.name}: a medium name is 10 characters at most')
+        self.member = self.start = self.note = None
+        self.boot, self.typed, self.drop = [], [], []
+        for opt in fields[4:]:
+            key, _, value = opt.partition(':')
+            key, value = key.strip(), value.strip()
+            if key == 'member':
+                self.member = value
+            elif key == 'boot':
+                self.boot.append(value)
+            elif key == 'start':
+                self.start = value
+            elif key == 'type':
+                self.typed.append(value)
+            elif key == 'note':
+                self.note = value
+            elif key == 'drop':
+                self.drop.append(value.lower())
+            else:
+                sys.exit(f'{LIST}:{number}: {opt!r}: no such option')
+
+    @property
+    def works(self):
+        return self.verdict == 'ok'
+
+    @property
+    def cached(self):
+        name = urllib.parse.unquote(urllib.parse.urlparse(self.url).path).rstrip('/')
+        parts = name.split('/')
+        return os.path.join(CACHE, '_'.join(parts[-2:]))
+
+
+def programs():
+    found, names = [], set()
+    with open(LIST, encoding='utf-8') as f:
+        for number, line in enumerate(f, 1):
+            if not line.strip() or line.startswith('#'):
+                continue
+            p = Program(line, number)
+            if p.name.lower() in names:
+                sys.exit(f'{LIST}:{number}: {p.name} twice')
+            names.add(p.name.lower())
+            found.append(p)
+    return found
+
+
+# Downloads
+
+def download(url, path):
+    req = urllib.request.Request(url, headers={'User-Agent': 'MacintoshQL getsoft'})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        data = r.read()
+    with open(path + '.part', 'wb') as f:
+        f.write(data)
+    os.replace(path + '.part', path)
+
+
+def fetch(progs):
+    os.makedirs(CACHE, exist_ok=True)
+    done, failed = set(), 0
+    for p in progs:
+        if p.cached in done:
+            continue
+        done.add(p.cached)
+        if os.path.exists(p.cached):
+            continue
+        print('fetching', p.url)
+        try:
+            download(p.url, p.cached)
+        except OSError as e:
+            print(f'  {p.url}: {e}', file=sys.stderr)
+            failed += 1
+        time.sleep(0.2)                 # gently: one site has most of them
+    if failed:
+        print(f'{failed} downloads failed', file=sys.stderr)
+
+
+def data_of(p):
+    """what was downloaded for a program, checked"""
+    if not os.path.exists(p.cached):
+        raise LookupError(f'not downloaded: tools/getsoft.py fetch')
+    data = open(p.cached, 'rb').read()
+    sha = hashlib.sha256(data).hexdigest()
+    if sha != p.sha:
+        raise LookupError(f'{p.cached} has changed since the list was written (SHA-256 {sha})')
+    if p.member:
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            data = z.read(p.member)
+    return data, p.member or p.cached
+
+
+# Cartridges
+
+def zip_files(data):
+    """the files of a zip, as QDOS ones: the directories taken away, files
+    for the PC left out, name.ext made name_ext, and a job that has
+    no QDOS header but has its data space at the end ('XTcc') made a job"""
+    path = os.path.join(CACHE, '.member.zip')
+    with open(path, 'wb') as f:
+        f.write(data)
+    try:
+        with zipfile.ZipFile(path) as z:
+            infos = [(i, mqlhd.qdoszip.qdos_header(i)) for i in z.infolist() if not i.is_dir()]
+            files = [(i.filename, z.read(i), h) for i, h in infos]
+    finally:
+        os.remove(path)
+    kept, seen = [], set()
+    for name, body, h in files:
+        base = name.rsplit('/', 1)[-1]
+        if not base or base.startswith('.') or '__MACOSX' in name or \
+                base.lower().endswith(PC_FILES):
+            continue
+        ftype = h[5] if h else 0
+        datas = int.from_bytes(h[6:10], 'big') if h else 0
+        # QDOS zip makes a name's last _ a . as it zips, for the PC
+        base = base.replace('.', '_').replace(' ', '_')
+        if not h and body[-8:-4] == b'XTcc':
+            ftype, datas = 1, int.from_bytes(body[-4:], 'big')
+        base = base[:mqlhd.NAME_MAX]
+        if base.lower() in seen:
+            continue
+        seen.add(base.lower())
+        kept.append((base, body, ftype, datas))
+    return kept
+
+
+NOT_PROGRAMS = ('config', 'setup', 'install', 'detokenise_obj', 'npipe_rext')
+
+
+def basic_text(data):
+    """whether a file is SuperBASIC, a program's lines"""
+    return re.match(rb'\s*\d+\s+\S', data[:200]) is not None and b'\0' not in data[:2000]
+
+
+def boot_for(p, files):
+    """the files with the boot that starts the program"""
+    names = [f[0].lower() for f in files]
+    if p.boot:
+        lines = ''.join(f'{100 + 10 * i} {line}\n' for i, line in enumerate(p.boot))
+        return [f for f, n in zip(files, names) if n != 'boot'] + \
+            [('boot', lines.encode('latin-1'), 0, 0)]
+    if 'boot' not in names:
+        boots = [k for k, (f, n) in enumerate(zip(files, names))
+                 if n.endswith('boot') and f[2] == 0 and len(f[1]) < 8192 and basic_text(f[1])]
+        if len(boots) == 1:
+            f = files[boots[0]]
+            files = files + [('boot', f[1], 0, 0)]
+            names.append('boot')
+    if 'boot' in names:
+        out = []
+        for f, n in zip(files, names):
+            if n == 'boot' and f[2] == 0:
+                f = (f[0], DEVICES.sub(b'mdv1_', f[1]), 0, 0)
+            out.append(f)
+        return out
+    stem = p.name.lower()
+    def pick(cands):
+        if len(cands) == 1:
+            return cands[0]
+        named = [c for c in cands if c.lower().startswith(stem[:5])]
+        return named[0] if len(named) == 1 else None
+    jobs = [f[0] for f, n in zip(files, names) if f[2] == 1 and n not in NOT_PROGRAMS]
+    basic = [f[0] for f, n in zip(files, names)
+             if f[2] == 0 and (n.endswith('_bas') or basic_text(f[1]))
+             and not n.endswith(('_txt', '_doc'))]
+    job = pick(jobs)
+    if job:
+        line = f'100 EXEC_W "mdv1_{job}"\n'
+    elif not jobs and pick(basic):
+        line = f'100 LRUN "mdv1_{pick(basic)}"\n'
+    else:
+        raise LookupError('no boot, and not one program to start')
+    return files + [('boot', line.encode('latin-1'), 0, 0)]
+
+
+ALCHP = re.compile(rb'\bALCHP\b', re.I)
+
+
+def localised(files):
+    """the files with what they say of other drives made mdv1_, as the
+    names are the same length in programs too, and in SuperBASIC Toolkit
+    2's ALCHP made RESPR, which Minerva gives while jobs run"""
+    out = []
+    for name, data, ftype, datas in files:
+        data = DEVICES.sub(b'mdv1_', data)
+        if ftype == 0 and basic_text(data):
+            data = ALCHP.sub(b'RESPR', data)
+        out.append((name, data, ftype, datas))
+    return out
+
+
+def build(p):
+    """the QLay image of a program's cartridge"""
+    data, what = data_of(p)
+    if len(data) == mqlhd.MDV_LEN:
+        image = mqlhd.repaired(what, data)
+        files = mqlhd.files_of(image)
+        if not p.boot and 'boot' in (f[0].lower() for f in files):
+            return image                # as it is: it starts by itself
+    elif data[:2] == b'PK':
+        files = [f for f in zip_files(data)
+                 if not any(fnmatch.fnmatch(f[0].lower(), d) for d in p.drop)]
+    else:
+        raise LookupError(f'{what}: neither a QLay image nor a zip')
+    files = localised(boot_for(p, files))
+    try:
+        return mqlhd.cartridge(p.name, files, keep=True)
+    except SystemExit:
+        size = sum(len(f[1]) for f in files)
+        raise LookupError(f'{size // 1024}K of files do not fit a cartridge')
+
+
+def catalogue(progs):
+    """the catalogue's cartridge: a boot that says how to use the shelf, and
+    what is on it, and notes_txt with what to know of each program"""
+    lines = [
+        'MODE 4: WINDOW 448,200,32,16: PAPER 0: INK 4: CLS',
+        'CSIZE 2,1: PRINT "MacintoshQL library": CSIZE 0,0: INK 7',
+        'PRINT "The keypad\'s 7 shows the drives and the shelf: choose a"',
+        'PRINT "cartridge, put it in mdv1_ with 1 and take the drives away"',
+        'PRINT "with the keypad\'s 7 again, then LRUN mdv1_boot. F2 or F4:"',
+        'PRINT "start the QL with that key for it. COPY mdv1_notes_txt TO"',
+        'PRINT "scr shows more."',
+        'PRINT',
+    ]
+    entries, notes = [], []
+    for n, (p, image) in enumerate(progs, 2):
+        name = mqlhd.medium(image) or p.name
+        mark = f' {p.start}' if p.start in ('F2', 'F4') else ''
+        entries.append(f'{n:3} {name}{mark}')
+        if p.note or mark:
+            notes.append(f'{name}: ' + '; '.join(
+                x for x in (f'start with{mark}' if mark else '', p.note or '') if x))
+    for i in range(0, len(entries), 4):
+        row = ''.join(f'{e:<18}' for e in entries[i:i + 4]).rstrip()
+        lines.append(f'PRINT "{row}"')
+    boot = ''.join(f'{100 + 10 * i} {line}\n' for i, line in enumerate(lines))
+    text = '\n'.join(notes) + '\n'
+    return mqlhd.cartridge('Catalogue', [('boot', boot.encode('latin-1'), 0, 0),
+                                         ('notes_txt', text.encode('latin-1'), 0, 0)])
+
+
+def library(disk, progs, shelf, rom):
+    images = []
+    for p in progs:
+        try:
+            images.append((p, build(p)))
+        except LookupError as e:
+            print(f'{p.name}: left out: {e}', file=sys.stderr)
+    shelf = shelf or max(mqlhd.SHELF, len(images) + 1 + 16)    # room for more
+    rd = lambda path: open(path, 'rb').read()
+    mqlhd.new(disk, rd(os.path.join(BUILD, 'loader', 'boot.bin')),
+              rd(os.path.join(BUILD, 'hdboot', 'hdboot.bin')),
+              rd(os.path.join(BUILD, 'hal', 'hal.bin')), rd(rom),
+              {1: catalogue(images)}, shelf=shelf, extra=[i for _, i in images])
+    print(f'{disk}: {len(images)} programs on a shelf of {shelf}, the catalogue in mdv1_')
+
+
+def survey(out, progs):
+    os.makedirs(out, exist_ok=True)
+    lines = ['# made by tools/getsoft.py survey: NAME | SOURCE | START | LINE ...']
+    for p in progs:
+        try:
+            image = build(p)
+        except LookupError as e:
+            print(f'{p.name}: {e}', file=sys.stderr)
+            continue
+        with open(os.path.join(out, p.name + '.mdv'), 'wb') as f:
+            f.write(image)
+        fields = [p.name, p.name + '.mdv', START_KEYS.get(p.start or 'F1', 'Keypad1')] + p.typed
+        lines.append(' | '.join(fields))
+    with open(os.path.join(out, 'list.txt'), 'w') as f:
+        f.write('\n'.join(lines) + '\n')
+    print(f'{len(lines) - 1} cartridges in {out}: MQL_SOFTWARE={out}/list.txt go test ./tests/ -run TestSoftware')
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    sub.add_parser('fetch')
+    p = sub.add_parser('library')
+    p.add_argument('disk')
+    p.add_argument('--all', action='store_true', help='those not known to work too')
+    p.add_argument('--shelf', type=int)
+    p.add_argument('--rom', default=os.path.join(BUILD, 'mqlrom', 'mqlrom.bin'))
+    p = sub.add_parser('survey')
+    p.add_argument('dir')
+    p.add_argument('names', nargs='*')
+    p.add_argument('--all', action='store_true')
+    a = ap.parse_args()
+    progs = programs()
+    if a.cmd == 'fetch':
+        fetch(progs)
+        return
+    if getattr(a, 'names', None):
+        want = {n.lower() for n in a.names}
+        progs = [p for p in progs if p.name.lower() in want]
+    elif not a.all:
+        progs = [p for p in progs if p.works]
+    fetch(progs)
+    if a.cmd == 'library':
+        library(a.disk, progs, a.shelf, a.rom)
+    else:
+        survey(a.dir, progs)
+
+
+if __name__ == '__main__':
+    main()

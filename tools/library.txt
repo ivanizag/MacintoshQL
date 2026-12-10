@@ -1,0 +1,302 @@
+# The QL software tools/getsoft.py knows: NAME | URL | SHA-256 | VERDICT
+# [| OPTION ...], as its docstring says. Tested on MacintoshQL by the survey
+# of tests/software_test.go: 'ok' for those that work, the reason for those
+# that do not, 'dup' for another copy of one that is here already.
+#
+# From Dilwyn Jones's QL pages, at sinclairql.net: the freeware vDrive
+# cartridges, the Psion suite and the games page.
+Assault | https://sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images.zip | 8a2c4311b312d29efb599eca24fc5a3a11d9d566c85bfcf3f40a837d4240c709 | ok | member: Freeware vDrive Images/Assault.MDV | start: F4 | boot: LRUN mdv1_ASSAULT_boot
+Cavern | https://sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images.zip | 8a2c4311b312d29efb599eca24fc5a3a11d9d566c85bfcf3f40a837d4240c709 | no: stops at line 300 with "error in expression" | member: Freeware vDrive Images/Cavern.mdv | boot: LRUN mdv1_cavern_boot
+MCosmic | https://sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images.zip | 8a2c4311b312d29efb599eca24fc5a3a11d9d566c85bfcf3f40a837d4240c709 | no: its machine code reads through A5, which CALL leaves undefined, and stops with an address error | member: Freeware vDrive Images/MCosmic.MDV | boot: LRUN mdv1_cos_boot
+MCrunch | https://sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images.zip | 8a2c4311b312d29efb599eca24fc5a3a11d9d566c85bfcf3f40a837d4240c709 | no: the same code as MCosmic, the same address error | member: Freeware vDrive Images/MCrunch.MDV | boot: LRUN mdv1_Packman_boot
+Metropol | https://sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images.zip | 8a2c4311b312d29efb599eca24fc5a3a11d9d566c85bfcf3f40a837d4240c709 | ok | member: Freeware vDrive Images/Metropol.MDV | boot: LRUN mdv1_met_boot
+MTreasur | https://sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images.zip | 8a2c4311b312d29efb599eca24fc5a3a11d9d566c85bfcf3f40a837d4240c709 | ok | member: Freeware vDrive Images/MTreasur.MDV | boot: LRUN mdv1_treasure_boot
+Qbert | https://sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images.zip | 8a2c4311b312d29efb599eca24fc5a3a11d9d566c85bfcf3f40a837d4240c709 | ok | member: Freeware vDrive Images/Qbert.MDV | boot: LRUN mdv1_qbert_boot | type: mdv1 | note: asks DEVICE?: type mdv1
+QLGames | https://sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images.zip | 8a2c4311b312d29efb599eca24fc5a3a11d9d566c85bfcf3f40a837d4240c709 | ok | member: Freeware vDrive Images/QLGames.mdv
+Speed | https://sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images.zip | 8a2c4311b312d29efb599eca24fc5a3a11d9d566c85bfcf3f40a837d4240c709 | ok | member: Freeware vDrive Images/Speed.MDV | start: F4 | boot: LRUN mdv1_SPEED_boot
+Spook | https://sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images.zip | 8a2c4311b312d29efb599eca24fc5a3a11d9d566c85bfcf3f40a837d4240c709 | no: line 110 reserves the free memory less 200000 bytes, sized for a small QL: out of memory | member: Freeware vDrive Images/Spook.MDV | boot: LRUN mdv1_spook_boot
+3DOXO | https://www.sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images2.zip | cc4b3731017e0b4df6d4c3de50234b09f03214abe1936853fccafb06f0675d4e | ok | member: QLVDrive/3DOXO.MDV
+ATTACK | https://www.sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images2.zip | cc4b3731017e0b4df6d4c3de50234b09f03214abe1936853fccafb06f0675d4e | ok | member: QLVDrive/ATTACK.MDV
+BUGSBOMB | https://www.sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images2.zip | cc4b3731017e0b4df6d4c3de50234b09f03214abe1936853fccafb06f0675d4e | ok | member: QLVDrive/BUGSBOMB.MDV
+CHESS | https://www.sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images2.zip | cc4b3731017e0b4df6d4c3de50234b09f03214abe1936853fccafb06f0675d4e | ok | member: QLVDrive/CHESS.MDV
+FROGGY | https://www.sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images2.zip | cc4b3731017e0b4df6d4c3de50234b09f03214abe1936853fccafb06f0675d4e | ok | member: QLVDrive/FROGGY.MDV
+GUNNER | https://www.sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images2.zip | cc4b3731017e0b4df6d4c3de50234b09f03214abe1936853fccafb06f0675d4e | ok | member: QLVDrive/GUNNER.MDV
+PACMAN | https://www.sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images2.zip | cc4b3731017e0b4df6d4c3de50234b09f03214abe1936853fccafb06f0675d4e | ok | member: QLVDrive/PACMAN.MDV
+PALADIN | https://www.sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images2.zip | cc4b3731017e0b4df6d4c3de50234b09f03214abe1936853fccafb06f0675d4e | ok | member: QLVDrive/PALADIN.MDV
+PUDGE | https://www.sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images2.zip | cc4b3731017e0b4df6d4c3de50234b09f03214abe1936853fccafb06f0675d4e | ok | member: QLVDrive/PUDGE.MDV | start: F4
+QBALL | https://www.sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images2.zip | cc4b3731017e0b4df6d4c3de50234b09f03214abe1936853fccafb06f0675d4e | ok | member: QLVDrive/QBALL.MDV
+QBert2 | https://www.sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images2.zip | cc4b3731017e0b4df6d4c3de50234b09f03214abe1936853fccafb06f0675d4e | ok | member: QLVDrive/QBERT.MDV | type: mdv1 | note: asks DEVICE?: type mdv1
+QGAMES | https://www.sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images2.zip | cc4b3731017e0b4df6d4c3de50234b09f03214abe1936853fccafb06f0675d4e | ok | member: QLVDrive/QGAMES.MDV
+SPACEINV | https://www.sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images2.zip | cc4b3731017e0b4df6d4c3de50234b09f03214abe1936853fccafb06f0675d4e | ok | member: QLVDrive/SPACEINV.MDV
+SPACEPOD | https://www.sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images2.zip | cc4b3731017e0b4df6d4c3de50234b09f03214abe1936853fccafb06f0675d4e | ok | member: QLVDrive/SPACEPOD.MDV
+SPACERAI | https://www.sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images2.zip | cc4b3731017e0b4df6d4c3de50234b09f03214abe1936853fccafb06f0675d4e | ok | member: QLVDrive/SPACERAI.MDV
+STARBURS | https://www.sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images2.zip | cc4b3731017e0b4df6d4c3de50234b09f03214abe1936853fccafb06f0675d4e | ok | member: QLVDrive/STARBURS.MDV
+STARPORT | https://www.sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images2.zip | cc4b3731017e0b4df6d4c3de50234b09f03214abe1936853fccafb06f0675d4e | ok | member: QLVDrive/STARPORT.MDV
+WIPEOUT | https://www.sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images2.zip | cc4b3731017e0b4df6d4c3de50234b09f03214abe1936853fccafb06f0675d4e | no: a C68 program that loads and then waits, its code never running | member: QLVDrive/WIPEOUT.MDV
+ZAPMAN | https://www.sinclairql.net/djw/vdrive/Freeware%20vDrive%20Images2.zip | cc4b3731017e0b4df6d4c3de50234b09f03214abe1936853fccafb06f0675d4e | ok | member: QLVDrive/ZAPMAN.MDV
+Quill | https://sinclairql.net/djw/psions/qui235m.zip | e06d48c32cade5965bbf8038582b7b00cbdd7e84a49796497df4c71f11a043e7 | ok
+Archive | https://sinclairql.net/djw/psions/arc238m.zip | accceb54aa59e5d3a2d6a13b4c499a0801cb87a66f87386e3a87e90f41f6c23c | ok
+Abacus | https://sinclairql.net/djw/psions/aba235m.zip | 57b4808b691ba8337d43bf851cb5eb808341857f15c7798a1a997afcc217a274 | ok
+Easel | https://sinclairql.net/djw/psions/eas235m.zip | 8ac90fd3b68b793fa166d3f3c8b334ab103c298c6dcd19026df293f7711a60e4 | ok
+2048 | https://www.sinclairql.net/djw/games/2048.zip | fee35f1ce2df4c3e1a7b45e9c67570b72deb95897f03ab96c5e379509b7cf64a | ok
+23bullet | https://www.sinclairql.net/djw/games/23bullet.zip | a1052ba18be93527e795faddc6885ad30319101589da52c38b21458bac031df7 | no: shows nothing: a job written for the pointer environment, it seems
+3DCHESS | https://www.sinclairql.net/djw/games/3DCHESS.zip | 7a4e7d5ab1f91bdddd3b4acaf5397c9ee0887d77f573822e2c963bfc1637d0ef | no: its files are not QDOS ones (CHESS.EXE and overlays)
+3DNoughtsC | https://www.sinclairql.net/djw/games/3DNoughts_Crosses.zip | 5b0585fc81b9910337aa9b02c75c21fd8f4fc132d0689c9fe2f2dd4c3b599173 | dup: the same game as 3DOXO
+3dtictac | https://www.sinclairql.net/djw/games/3dtictac.zip | 53eeabda66dbc89013a6054f14c99558bea5d595cad5007cb008f8232a85cf49 | ok
+4gamespk | https://www.sinclairql.net/djw/games/4gamespk.zip | 7169cc2996cb7dd23d1d99ad7c95f1b7b19014398e73b0ba2ebe1290f59f366f | ok
+4x4 | https://www.sinclairql.net/djw/games/4x4.zip | 34f179ec79602d973ea40de6ca2e73eca94aaabf8ab61cabc05ea60da05ebfc1 | no: wants the runtime of the compiler it was made with ("runtimes missing")
+Bridge4 | https://www.sinclairql.net/djw/games/Bridge4.zip | 89ebced1bd228bd27a5cf3ef298292ef34f2e4c2905aa75cf6638d80d4629162 | no: 202K of files, more than a cartridge holds
+BugsBombs | https://www.sinclairql.net/djw/games/Bugs_Bombs.zip | e53152f0c4a4b56cc31db0bbd15697f212b21b7d4d026003e454dc7b7de30c52 | dup: BUGSBOMB, which works; this copy stops at line 1005, "not found"
+CoreWars | https://www.sinclairql.net/djw/games/CoreWars.zip | e5993cd696b3dc7d9583ef4125657eae1b3785733f1d46d5ff0030d4ab49019b | ok | boot: a=RESPR(5632):LBYTES mdv1_runtime_exts,a:CALL a | boot: EXEC_W mdv1_mars_exe
+CoreWars2 | https://www.sinclairql.net/djw/games/CoreWars2.zip | 7b9ccc3626cceef4bda98277eccd702b19e4d790ae43e2089e68885535b39d45 | no: 117K of files, more than a cartridge holds
+CrazyCards | https://www.sinclairql.net/djw/games/Crazy_Cards.zip | 748dd1cc47357fc74642613a3097bb23096ea106723d31d57fed7a7c1b2eb19f | ok
+Crib | https://www.sinclairql.net/djw/games/Crib.zip | 5761bf2eb9a1a65a66736027aaf49a8ab688300f18d0276903e4eee389d9f3e0 | ok
+Fives | https://www.sinclairql.net/djw/games/Fives.zip | 36b6b0dd2f25a9c4bda9a8cf7025d85b80e5ed3415c419acf85c0708acfc63f8 | ok | type: 2
+Galaxia | https://www.sinclairql.net/djw/games/Galaxia.zip | 8b9589e79b777ca9fea41d5fd78a59088cbe6e731893edb3fe1f70d09c10b220 | ok
+Gomuku | https://www.sinclairql.net/djw/games/Gomuku.zip | a3f9cf6e326edc474b5a1633868532af2fa73632cd58ff80e04ed0642390df82 | ok
+MazeGame | https://www.sinclairql.net/djw/games/MazeGame.zip | 1062c0264a59ca70fd1421e0f243e5c41762f172c9a4a28e307e782b3b328ecc | ok
+Mountainee | https://www.sinclairql.net/djw/games/Mountaineer.zip | 19eeb701a069e59831ece9e70c3844b91fdfa75d8c1216d09a7ad36f897df972 | ok | note: asks the device you use
+Numbermind | https://www.sinclairql.net/djw/games/Numbermind.zip | eb5598f152849ab0dd0dae9cea09125bce30edb49c744501b416660771363ba6 | no: wants ql_bin (Qload), which is not in the zip
+OthelloV10 | https://www.sinclairql.net/djw/games/Othello_v1_01.zip | fc16e089bbb62eb53bab7ba307ad17367099969dcb8d5fc43bdf6695ed96925e | no: a C68 program that shows nothing
+Pitman | https://www.sinclairql.net/djw/games/Pitman.zip | 94cd387ec02e4c1a4c783b19f8ae3a5e22079e840061a3d5c65efa5f8435e13f | no: 240K of files, more than a cartridge holds
+PitmanSour | https://www.sinclairql.net/djw/games/PitmanSource.zip | e73f4160e61047af3210c358012178773dc3d3e8f0cb6b1dcef755c67ece0ffa | no: the sources of Pitman
+PitmanImg | https://www.sinclairql.net/djw/games/Pitman_img.zip | b5d7c9395bc8226038f87849365c274488fba37fe5048a8a6420b9147a320fb8 | no: a floppy disk image
+PitmanMdv | https://www.sinclairql.net/djw/games/Pitman_mdv.zip | 5c206b9735225292ae386663a7264c10650fbf1f9222f4830f8e11130b3ca8d5 | no: stops at line 10, "bad name": a Toolkit 2 keyword | member: Pitman.MDV
+QBAD2370v4 | https://www.sinclairql.net/djw/games/QBAD2370v4DL01.zip | af29a5b3da404275b3d65bf58ea281710299e2fd879ceb12e8ce51f251d6f41b | no: written for SMSQ/E or QPC2
+QBAD2370v5 | https://www.sinclairql.net/djw/games/QBAD2370v5QPC2.zip | 576cbaeeb9844803814929e11e1d07775763d361555b796a58054f14ccdee015 | no: written for QPC2 (SMSQ/E's SuperBASIC)
+QBConundru | https://www.sinclairql.net/djw/games/QBConundrum.zip | f2bc02cb7d37dd8fdf67710e04aaa542cb9b4378ce33cfb7065a5b3edc55ce46 | no: written for SMSQ/E's SuperBASIC: "not found"
+QBDarts | https://www.sinclairql.net/djw/games/QBDarts.zip | 6c3c8df023935339fb8a569ce700bb1bf00d1cbc155ca0831cfee3240a111cd8 | no: written for SMSQ/E's SuperBASIC: "bad name"
+QBGolf2017 | https://www.sinclairql.net/djw/games/QBGolf%202017.zip | f5cf4d5fd7229d074925978ed9e12ec081db8385e95cf223149af650c4de81ed | no: written for SMSQ/E or QPC2
+QBMDBas | https://www.sinclairql.net/djw/games/QBMD_bas.zip | 63d1b9494d9ebb0b260644a726a3806129e9fa405fbcabba9e5fca94ed03e051 | ok
+QBMazeQPCV | https://www.sinclairql.net/djw/games/QBMazeQPC_v04.zip | 7b1d515f399cf07350e4c9837b9986f8097ed215a487123c6fbf995cda25f7ee | no: written for SMSQ/E or QPC2
+QBWHGame | https://www.sinclairql.net/djw/games/QBWH_Game.zip | f117c5c210130be1a4486eaf5dbcd462d53821e0a0ff70e4d92094b5f191020c | no: written for SMSQ/E or QPC2
+QLPirateIs | https://www.sinclairql.net/djw/games/QLPirateIslands.zip | 2e743e52230f1377b6be1d8f3236183ec2cc2a2de6c51d263720b1572539cdf7 | no: 133K of files, more than a cartridge holds
+QLGamesCar | https://www.sinclairql.net/djw/games/QL_Games_Cartridge_Tk2.zip | 395504b8272602de1da6e242fb186a4f13e9487110ee48be5fa72a07c2b9baa2 | dup: the same cartridge as QLGames
+QLconquest | https://www.sinclairql.net/djw/games/QLconquest.zip | 11a1e01798b57cd1c6f3e884f8c64adc8ecd5c2a82aa071a6e842d4ce779757a | ok
+QLotski | https://www.sinclairql.net/djw/games/QLotski.zip | 6708fd965f38955cbc75b6651aff84fdb16a2a77bad79682ad271ec1aa51286c | no: 209K of files, more than a cartridge holds
+QStarSourc | https://www.sinclairql.net/djw/games/QStar_Source.zip | a3bb627e145fa73fc79cbdca7c6484d7bc9ebde7ace985ce6a1fa1251d108daa | no: the sources of QStar
+Quiz | https://www.sinclairql.net/djw/games/Quiz.zip | ceb9956a44ea8180d770b7c73bcdd631ec04506e2084c676f1453da2d5d4b95b | ok | boot: LRUN mdv1_quiz
+SantaGame | https://www.sinclairql.net/djw/games/SantaGame.zip | 844bb92b7ba10b7b3307ad125ea051a1543412fa3533cc94b6e5d96a843500f5 | ok
+SectorX | https://www.sinclairql.net/djw/games/Sector_X.zip | 0e2a5aba716a5ec2a18ee3e62ad03ffcba663731212604d9c8eae0f509660dbc | ok | drop: sectorx_trainer_cde
+Solitaire | https://www.sinclairql.net/djw/games/Solitaire.zip | 9b2c73e219f41e13af07d37b511183c7719a21f92f72c6903fdcb087ec4e42e9 | ok
+Tetrisb | https://www.sinclairql.net/djw/games/Tetrisb.zip | b0e9752866bb62982e44caca6d03177bd4f738cd1aae2a78fb8334b92b479b69 | ok | boot: base=RESPR(1774):LBYTES mdv1_TETRIS_rext,base:CALL base | boot: EXEC_W mdv1_TETRIS_exe
+TheSimulat | https://www.sinclairql.net/djw/games/The_Simulator.zip | b719703d85f03b027326e5b888ee3bebb70ab69a0e2d7d5a48185a0c13b3f3ac | no: floppy disk images, and a PC program to write them
+Things | https://www.sinclairql.net/djw/games/Things.zip | 5eafe14c2ffdf6616080330053b4465ffbd080bd49c1fc48300f3d3396cad94f | ok | boot: LRUN mdv1_THINGS_bas
+UltimateSn | https://www.sinclairql.net/djw/games/UltimateSnake.zip | 4440240df4ffa221ef2833df713809282b72806f2174f0504004a6a22cacd779 | ok | boot: a=RESPR(894):LBYTES mdv1_Mload_bin,a:CALL a | boot: QLRUN mdv1_snake
+Werner | https://www.sinclairql.net/djw/games/Werner.zip | 982b871ea41e84cf289446bd33eb07129a31839bfc2c4174d5c065dcb667c942 | no: its job lost its QDOS header in the zip, so its data space is not known: "bad parameter"
+WestwardHo | https://www.sinclairql.net/djw/games/WestwardHo.zip | 38722ff177c4600860b3027d21023fb60e86c91854eeaedd228217ac8e9fe2f0 | ok
+Whatsname | https://www.sinclairql.net/djw/games/Whatsname.zip | 66c02e559fa3076fbb7fbb45b3425f9e7edeb62b50f2f346dee0dca607c85d58 | ok | type: c
+Wipeout2 | https://www.sinclairql.net/djw/games/Wipeout.zip | 852d9b914e805d4ff00a72b34d98d173b32aa4af7e69fd47bbf04733ce3f69b3 | no: a C68 program that shows nothing, as WIPEOUT
+WordSquare | https://www.sinclairql.net/djw/games/WordSquare.zip | a6e2f8854b077613c7a53d01606c5dd89b833b181880b7b9376577251f47238c | ok | type: n | note: asks whether to read a file: N
+Anagram | https://www.sinclairql.net/djw/games/anagram.zip | e333f450b7ae31ac4ab2e4f3fba63b1f76f1f215667aace842f7eb98e7b9ff76 | no: stops at line 2590, "not found": a file it wants is not in the zip
+Analytiql | https://www.sinclairql.net/djw/games/analytiql.zip | 15921a57ee305a7ddc7d52bdbafae4cf6f073c3795664aeedf2cb2737bf27a06 | no: cannot read its picture file
+Anrt2e1q | https://www.sinclairql.net/djw/games/anrt2e1q.zip | 8f8cf52e8e177106fb15ebe8ed126bfe1a29afb11e322715c6f84407326b2820 | no: shows nothing
+Aries | https://www.sinclairql.net/djw/games/aries.zip | defbf596defbca15fae0fdef11158d0b364d56196a9e94173da522bcd95b8fe6 | ok | start: F2
+Atomix | https://www.sinclairql.net/djw/games/atomix.zip | e6c10f2426e59e773321c1aa94f8640eaefba7f752e192f44e65a98d8039abbf | no: 375K of files, more than a cartridge holds
+AtomixSour | https://www.sinclairql.net/djw/games/atomix_source.zip | af52fbf93769bc91c3e1d882f664e392bce75b8a37fe5d89399ffca2d3bde6b9 | no: the sources of Atomix
+Attack2 | https://www.sinclairql.net/djw/games/attack.zip | acbd75013eb7229a454eddfc2688a749f212bf2054c4fe3b979fab6aea713957 | dup: ATTACK
+Balled | https://www.sinclairql.net/djw/games/balled.zip | 298a28ac66c8d5d6fba8622cd737325540087339c8135b7336da197a57fbaff8 | no: 214K of files, more than a cartridge holds
+BasicLib | https://www.sinclairql.net/djw/games/basic_lib.zip | 6d45d361e8313094e87b966877192b9c05e818ad5cdc615c30dee705bda44b4e | no: a library of SuperBASIC procedures, not a program
+Battle | https://www.sinclairql.net/djw/games/battle.zip | 5777fced60c34a93834978f1ba5749df4ba66f09a50bdddc104c5ad7de7b3095 | no: a C program whose job lost its QDOS header in the zip
+Battleship | https://www.sinclairql.net/djw/games/battleships.zip | db85b24b79ac160b2487dcdb5cffada7cc9768116e3ff7b5853825d8c846697a | ok
+Blackjack | https://www.sinclairql.net/djw/games/blackjack.zip | ca40e4d9edf4ed4161aa3dd0dbaca8afa32ab5003af33f3a5a6ef6f3f475fce3 | ok | type: 3 | note: asks the boot device: press 3
+Blockwall | https://www.sinclairql.net/djw/games/blockwall.zip | 1a227c58275be17cb5de9766fb2d5c5fdb9f31f4af5267bee3223e9eb004f2de | ok
+Bouqlder | https://www.sinclairql.net/djw/games/bouqlder.zip | 38e40b4904b295ef1a89788cb5df5c73bad13361e6b6aaa2333cc99a41109323 | no: 682K of files, more than a cartridge holds
+Breakou1 | https://www.sinclairql.net/djw/games/breakou1.zip | d45317185c73f621ab4b86b2f0f0ff37487529b4f49084cda189bde7f25e3508 | no: a Supercharged BASIC program that halts at its line 40, "bad parameter"
+Breakou2 | https://www.sinclairql.net/djw/games/breakou2.zip | 4b5c03ffe1d44b7d13ddc26f991e0949c10ef83dd2096cddb7117f0adb983dff | ok
+Breakou3 | https://www.sinclairql.net/djw/games/breakou3.zip | 9bafee5b2a3a98528bbc8e3aad684aa328df70fe99626ccbf264d10b1af5bf5c | ok
+Breakou4 | https://www.sinclairql.net/djw/games/breakou4.zip | cf81ebaccbc7ec0edcf3f785e431ab7f8138e412c292d0a3000d458a0274372f | no: stops at line 130, "not found" | boot: LRUN mdv1_breakout_bas
+Breakout | https://www.sinclairql.net/djw/games/breakout.zip | 3f1e3ce3b162c781c2e752c2a76c106c5c04d6615dadf65e588507f87bbc3909 | ok | boot: LRUN mdv1_BREAKOUT_bas
+Bridge | https://www.sinclairql.net/djw/games/bridge.zip | 3f424c55ac66238aaeba94b0fad2dbe6ffdf302a35784aa487042c488ef57785 | no: stops at line 130, "not found", after loading the Turbo Toolkit | drop: bridge2_bas | drop: bridge3_bas
+Bugziacs | https://www.sinclairql.net/djw/games/bugziacs.zip | 6467e118b3377d40c9abb971437cde8035d2c5d0c2429f0c8385f29ecd42f768 | ok | member: bugziacs.ql/bugziacs.mdv
+Bullshot | https://www.sinclairql.net/djw/games/bullshot.zip | 9c8953d454a02d9517b0ba314f5ce46ff0c9c9bf905d0c56a94dc87b38870f5a | ok
+Busp1e2q | https://www.sinclairql.net/djw/games/busp1e2q.zip | 4ea765691d51ad986c8f5f23c615b2adc70af064c2803cbba64867b8b38a17e0 | no: 989K of files, more than a cartridge holds
+Camel | https://www.sinclairql.net/djw/games/camel.zip | cf8f6972efba4719ba5f4224a6ceba27ad877ffe95a85b11f5b5d3615d1711e0 | ok
+Carrebin | https://www.sinclairql.net/djw/games/carrebin.zip | f5bc6a95697e0966989f4ec7beab468f3f165fff95c63ea60e71d8f142bb37f7 | no: 350K of files, more than a cartridge holds
+Catchjack | https://www.sinclairql.net/djw/games/catchjack.zip | 0eada186628751de836a9bf52467d3190d4317479cf5aa1cfb0946275bd63a82 | ok
+Cavern2 | https://www.sinclairql.net/djw/games/cavern.zip | 3d60f3b4607ac5786ebc52b9b7434dbfb674bb16ca2a3fcd0f690f7b7d974573 | no: the same program as Cavern, the same "error in expression" at line 300
+Cavfrenzy | https://www.sinclairql.net/djw/games/cavfrenzy.zip | 9bef430ebb0ed8988299a1fbd89375718faa8dc4b441e1572816a1fd84fc9858 | no: says extensions it expects are not loaded | boot: EXEC_W mdv1_FrenzyII
+Cazalet3 | https://www.sinclairql.net/djw/games/cazalet3.zip | 035d3458a63079ddbcc4c7d38a8ae999487d3a5b68b6f07add09211d51753127 | ok
+Cbzoneql | https://www.sinclairql.net/djw/games/cbzoneql.zip | 165984ff788f4eb6c09c2d49a3ab14d26999851c3e74d93b37c65b4fbdd4bd9b | no: 386K of files, more than a cartridge holds
+Chess2 | https://www.sinclairql.net/djw/games/chess.zip | 34bda3805ff1434f841e280ceb84389d377c29f7244ef02a50d5640088945fbb | no: 675K of files, more than a cartridge holds
+ChessMk | https://www.sinclairql.net/djw/games/chess_mk.zip | 290c832a7b2ccfc77a742151475e0a85a8e465d4668e6c0a51030500b519a403 | ok
+Climes | https://www.sinclairql.net/djw/games/climes.zip | e284bfeb293351d76d165df7d8c7669e57c9afdf87f094030073d48a7330b29b | no: 158K of files, more than a cartridge holds
+Cluedo | https://www.sinclairql.net/djw/games/cluedo.zip | 12ea849b0d18806159e4357f352f07e4d890356d5bca54157cb8fe8de4bb942e | ok
+Connect | https://www.sinclairql.net/djw/games/connect.zip | c82e230f3b0333041d4223b490caa535d43bd7937b2bc54729d465736146f59a | no: says the pointer environment (ptr_gen, wman) is not there
+Crazycrd | https://www.sinclairql.net/djw/games/crazycrd.zip | 53fd4af06e1f4133bdd5f1d9fcfad93fab5bc923710e698b039d83be56243e3d | no: shows nothing: written for the pointer environment, it seems
+Cricket | https://www.sinclairql.net/djw/games/cricket.zip | 071f5d9699b5e4f35ab24479527c2ee1527034da38abf4c34e7680059bbfd5f7 | ok
+Cube | https://www.sinclairql.net/djw/games/cube.zip | f5754e30aa4dcaee5e38f7a01396e7c25f4d5fb4f525aadd4f5ac6a614bdd252 | ok
+Cyborg | https://www.sinclairql.net/djw/games/cyborg.zip | fbc38ad0cd0ffd893db5f336da7bb09bd3a0749d1911ed46fac954076dd1125b | ok
+Damon | https://www.sinclairql.net/djw/games/damon.zip | fc555879377d77f424ce3d53443c11e4002ef48f4b967b04aec6c9567aaa33ed | no: 290K of files, more than a cartridge holds
+Ddaymkii | https://www.sinclairql.net/djw/games/ddaymkii.zip | 6302045452a55440cc16378ad0533e14799c70864d0da61e3ff4cbd9b8178279 | no: 265K of files, more than a cartridge holds
+Decipher | https://www.sinclairql.net/djw/games/decipher.zip | bbf34e4965791e110c24b90d962ffb92bbd59a6ce330b5cd8ffeddde80fae689 | no: shows nothing: written for the pointer environment, it seems
+Demon | https://www.sinclairql.net/djw/games/demon.zip | e451df439e6e357499805247b25724ced15f79749d5a3cec475f1545ead19ab9 | ok
+Dgm | https://www.sinclairql.net/djw/games/dgm.zip | 185deff7d187902d4065fc487a91cede06348d882767a790c02b8572b4e864c8 | no: compiled with Supercharge: halts with "bad parameter"
+Diamonds | https://www.sinclairql.net/djw/games/diamonds.zip | 9a13da0a2c5283ef68276d3a609153106717d1f9c438ad2f7e7d5ff5a45e5ca0 | ok
+Dino | https://www.sinclairql.net/djw/games/dino.zip | 957a0764a2bec7717d84b3bf40a94269a0d7fb6fe92b07ac7cc0e246ee078ab4 | no: stops at line 380, "bad name": a keyword Minerva does not have
+Djpuzzle | https://www.sinclairql.net/djw/games/djpuzzle.zip | 6848862e26f9691fd01b89533f89beea470886265d8bd0129149ec38dd96bd6e | no: stops at line 2810: MDRAW, of the pointer environment, is not there
+Dminer023 | https://www.sinclairql.net/djw/games/dminer023.zip | 2f6e0e53c7020f9194cda3e3df1eb0624c4a2f058aedf1b07d2c3758ddb644e9 | no: for SMSQ/E, with sound files
+Dom | https://www.sinclairql.net/djw/games/dom.zip | 8a937b359a353b489d8dbcc57d3d5914e6469ac26dcb7d062d2f11dd918e30ff | ok
+Domino | https://www.sinclairql.net/djw/games/domino.zip | f2b3b2227ded08786aee680554ac7e246e8198bf423169130ba2e70ea778daf7 | ok
+Dominoes2 | https://www.sinclairql.net/djw/games/dominoes2.zip | bf14c220aded0be43743c5a82efc34a4075efcaed4598fcfc3f6defe3d0689d8 | ok
+Draughts | https://www.sinclairql.net/djw/games/draughts.zip | a8d8c48f73edff6a4e5536578c39a50ff066b7ae76cced6ea84eda06ef602c0f | ok
+Einstein | https://www.sinclairql.net/djw/games/einstein.zip | ab0988d7bf7d4df6891d70dcc6fc36ca3162c3460dffee3eaaad42b61b06b0b8 | no: shows nothing: written for the pointer environment, it seems
+Explatom | https://www.sinclairql.net/djw/games/explatom.zip | 32daddc6b991ddd0055d9670cca3f4ee79b714b42cf1968d4734154c88c37000 | no: shows nothing: written for the pointer environment, it seems
+Filmfun | https://www.sinclairql.net/djw/games/filmfun.zip | 3e8a858e3c5f9a76e33e123997c5b47b8eb51cdf6570904667501c3dd3698039 | ok
+FinalConfl | https://www.sinclairql.net/djw/games/final_conflict.zip | 6454ef1d7f9dda9a8cfde2adb45109b26d75cd3514f134922291a8bb54221a5c | ok | type: 3 | note: asks the device: press 3
+Flightde | https://www.sinclairql.net/djw/games/flightde.zip | a5043ac551b7336a6ee05d9f4e93c2a054744ff742ca30931d26fc302a8b63d7 | no: its job stops with "bad name" at OUTLN, a pointer environment keyword
+Football | https://www.sinclairql.net/djw/games/football.zip | be5954ad1dc509f97b1625a11ff58c8d769928150ff4453aa8d331236cb970ec | ok | boot: LRUN mdv1_FOOTBALL_BAS
+Fred | https://www.sinclairql.net/djw/games/fred.zip | 49d103803c89fd882418309e27754c4dd8ec945dc5b66f04473bc12808b6cf69 | no: a black screen
+Froggy2 | https://www.sinclairql.net/djw/games/froggy.zip | 43d3afcd051214f31ef251abab3f924ae73aacf5b324b1932880fa9655204ada | dup: the same game as FROGGY
+Fruit | https://www.sinclairql.net/djw/games/fruit.zip | ec87a411cfcd8a03399ea04ef52346beb05d58965699fd83a95781e8b2b7a6a7 | ok | start: F2
+Fsg103 | https://www.sinclairql.net/djw/games/fsg103.zip | 248ebe714619a7d8e669583e4623f9dd64cac1257afec3c0b8354cbd63907ebe | no: 225K of files, more than a cartridge holds
+Fullhouse | https://www.sinclairql.net/djw/games/fullhouse.zip | b337bc7a85e4311c7ce609764d18c899f53ccff37551c42a8f84a62cf2db7d0a | ok
+Gambler | https://www.sinclairql.net/djw/games/gambler.zip | 4c8ba6987305d640c69bd71b5ba6f2353d8a181e6af06358cada84ceb3d0a900 | ok | boot: LRUN mdv1_GAMBLER_BOOT
+Gambler2 | https://www.sinclairql.net/djw/games/gambler2.zip | ade02bc8d6a08e2d924cf4b4c644f23022ead2ea58e439a49c49d283a13b8737 | no: stays at its loading screen
+Geegees | https://www.sinclairql.net/djw/games/geegees.zip | 44887700fec75337464fd0ebea5d4205e25d2d4759654faf1793d4f0a05f0dee | ok
+Ghost | https://www.sinclairql.net/djw/games/ghost.zip | 9139173b091b0088203f1d1ae53724cbedd22527ec5090a8d66087779055294d | ok
+Goban | https://www.sinclairql.net/djw/games/goban.zip | 64c481287abdcfecf7da514ff2bac7b39a055f5843e3315d26334a3ef9f7be2d | no: shows nothing: written for the pointer environment, it seems
+Golf | https://www.sinclairql.net/djw/games/golf.zip | 4604947338f23718938f705135ccfa6c1c8c4be7e2238c291204766a710fcc57 | no: says ALLOCATION and DE-ICE_STATUS are not loaded: extensions it expects
+Golf2 | https://www.sinclairql.net/djw/games/golf2.zip | d369787e583c29860a10a162c1413e6f7177e77166faf3f512be995fccc46e96 | ok | start: F2
+Golfer | https://www.sinclairql.net/djw/games/golfer.zip | 756bfed3e22a7d89ed6eff1448cbf5b992f1a87ed9a6f41f9c3c1c68eb156c94 | ok
+GreywolfDe | https://www.sinclairql.net/djw/games/greywolf_de.zip | ea569e24b01dda106370d88372084d2821fced9ba1df309be03364c6ea900798 | no: 142K of files, more than a cartridge holds
+Gunner2 | https://www.sinclairql.net/djw/games/gunner.zip | 92e2071b9c5066098c9db489e93a31e3c8d93d262b2ea4a076f314c89a066b8d | dup: the same game as GUNNER
+Hangman | https://www.sinclairql.net/djw/games/hangman.zip | 026b4a164d5778d8b48af86d47f2832a228060331317ce6a1d3f363d5cb6696c | no: 148K of files, more than a cartridge holds
+Hanoi | https://www.sinclairql.net/djw/games/hanoi.zip | 36acbc3f6400ede03fd5ffe9205777961142b24dba05b235498b96a79f2bf45a | ok
+Hanoi2 | https://www.sinclairql.net/djw/games/hanoi2.zip | 0fa30917d05c788e47bf766b191204ea3b3484d5c42a5b4ffd0efb4ff69de575 | ok
+Headtail | https://www.sinclairql.net/djw/games/headtail.zip | a18bf6b3bcb68570ff119ef218ab38a502ab7658324f1cabde658e718474e9fd | no: stops at line 250, "bad name": CURSEN, a Toolkit 2 keyword
+Infernal | https://www.sinclairql.net/djw/games/infernal.zip | 728ba14766e627456e041997f9d61cae15d8f47529a6f6cdffd09f0cdd816e89 | no: shows nothing: written for the pointer environment, it seems
+Invaders | https://www.sinclairql.net/djw/games/invaders.zip | ead3f46e511ceea342bbbf43eed021e1f80139dd308cf5f5443e6c40cea2467e | no: compiled with Supercharge: halts with "bad parameter"
+Invaders2 | https://www.sinclairql.net/djw/games/invaders2.zip | 56cd1a9dfdb04726942301271f1cc243ea55a9a3c16d2a14c27cc64b87e00617 | ok
+Kq | https://www.sinclairql.net/djw/games/kq.zip | 5a3f0c212f8428164c9ab55d9b2247890673cdf1a33ecbbe69704fb6028b1580 | no: its job stops with "bad name" at CLCHP, a Toolkit 2 keyword
+Life | https://www.sinclairql.net/djw/games/life.zip | d38beaf4ed421eb3dc40e7195f56c350855838e5f67b4a32c948a9c690927118 | no: shows nothing: written for the pointer environment, it seems
+Locricket | https://www.sinclairql.net/djw/games/locricket.zip | 54d5e1314d3189cb8c589a781436fdd1624df8b3a2a14f4d07404d53dc97105e | no: compiled with Supercharge: halts with "bad parameter"
+Lucas | https://www.sinclairql.net/djw/games/lucas.zip | eca0b37b20876010af78cfd8c87111ca0a1344d5d7b220bfbdc3db475196c65a | no: says it runs only under the pointer environment
+Lunar | https://www.sinclairql.net/djw/games/lunar.zip | aa5956e35da22a974e78185eb509e45a0bdea276e26059e43b0e09f8f8e01573 | ok
+Match | https://www.sinclairql.net/djw/games/match.zip | 5e2f51914f22567f0ed2859e7d588f4e320cb6319bbf4d02bbda0ae1a6c9ae8b | no: its job stops with "bad name": a pointer environment keyword | boot: EXEC_W mdv1_Match00_obj
+Maze | https://www.sinclairql.net/djw/games/maze.zip | 719f1285f1999477a52e312373c88fb2025fd8f068bab9790afdb763e5935ff8 | ok
+Maze3d | https://www.sinclairql.net/djw/games/maze3d.zip | d46cb1f9af8bf2bc252ef6420913376773f579db6b427d9974adbf0aca996f34 | ok
+Maze3dn | https://www.sinclairql.net/djw/games/maze3dn.zip | 02342b3c2b4aef1fe9b680e3d63da494c33a981e7e2789a4331ae6ce33ff15a5 | ok
+Mazee | https://www.sinclairql.net/djw/games/mazee.zip | 4a56519b571a6871515cb8333ab5b1874bde5792cfc18e79dcf5c52d3f7e3f97 | ok
+Mazes | https://www.sinclairql.net/djw/games/mazes.zip | da1ee61e585f66d499fc1ef62943e04bb20f0b83847e6135ce7be5a9ac386169 | no: no boot, and no one program to start: sources, a floppy image or a collection
+McosmicF | https://www.sinclairql.net/djw/games/mcosmic_f.zip | 8e4549daa87619963d3770dba725f8f77915f1eedc7d6455ed3f53c024457911 | no: Medic's Cosmic again, the same address error as MCosmic
+McosmicM | https://www.sinclairql.net/djw/games/mcosmic_m.zip | c228679d6d3ee4b71a9c56d1674961e08a27f9ad4046dda748e312ab78b60d75 | no: Medic's Cosmic again, the same address error as MCosmic
+McrunchFlp | https://www.sinclairql.net/djw/games/mcrunch_flp.zip | 03b0aed14f9baf7abb521150627e571927e113d9297ed627a4c87a9ed38c2930 | no: Medic's Crunch again: stops at line 4, "error in expression"
+McrunchMdv | https://www.sinclairql.net/djw/games/mcrunch_mdv.zip | 158b539a053ac671c505e5da9d5d79ba2feea9e4099cf621cc51a847d39736e1 | no: Medic's Crunch again: stops at line 4, "error in expression"
+Memo | https://www.sinclairql.net/djw/games/memo.zip | 2f5ffb4dd53e4f29f29530d871d4ea17d045338a2b25c1da5961a52f4b8619cd | no: shows nothing but a cursor: a pointer environment program, it seems
+Minefld | https://www.sinclairql.net/djw/games/minefld.zip | c22a713ecc87121207f7fc76c9637e1ecd2015ad506aa334095feb02e15cd568 | no: a pointer environment program, which wants ptr_gen and wman from a disk
+Mines | https://www.sinclairql.net/djw/games/mines.zip | 9dc14b881c251d2eefdac4106a92ff75cf24e1eb25660d575f30da7711d67445 | no: says the pointer environment (ptr_gen, wman) is not there | boot: EXEC_W mdv1_english_Mines_exe
+Mineswee | https://www.sinclairql.net/djw/games/mineswee.zip | 50c80e3451d7b76595461f7bb72bee92f37997f06b8957cdb03bfd85017eb4a5 | no: its job stops with "bad name": a pointer environment keyword
+Miseryguts | https://www.sinclairql.net/djw/games/miseryguts.zip | 4eb0d396547d8d36acd1d16673b9bccf5d35e7bdc9d3304d5626478d2f4c6224 | ok
+Missionx | https://www.sinclairql.net/djw/games/missionx.zip | 018c6259b17f6f36fb6c29daad3a527d979365ad0aa5e4023687c78d72051917 | ok
+Mmetropoli | https://www.sinclairql.net/djw/games/mmetropolisf.zip | 4bdbd32b397eb35850dfca1ff54d6cfdeb4135949ad6ff42eb8a20649f23ea7f | dup: Metropolis, the same as Metropol
+Mmetropol2 | https://www.sinclairql.net/djw/games/mmetropolism.zip | cc31540623a3781247a69c12e055cf47d361807924bf6bfedc366704252b0c27 | dup: Metropolis, the same as Metropol
+Monop | https://www.sinclairql.net/djw/games/monop.zip | 163a6c07339c3385de8f91642c41a67be1fa1d84c394de0458b5fde1815ddbbc | ok
+Monopoly | https://www.sinclairql.net/djw/games/monopoly.zip | 46e07c355736261a92538464f7dda4adf0c90a7c571959ae002878ec8b9c38fa | no: C sources
+MtreasureF | https://www.sinclairql.net/djw/games/mtreasure_flp.zip | 757838086e9f73736c661f56e9b218fbbc01906c4d0000d0402678c69f823ce5 | dup: Medic's Treasure, the same as MTreasur
+MtreasureM | https://www.sinclairql.net/djw/games/mtreasure_mdv.zip | fe845dabaf1ea35b6539523e90e8472d4b4902d5f02be6932a2ebbbc56e0b80b | dup: Medic's Treasure, the same as MTreasur
+Othello | https://www.sinclairql.net/djw/games/othello.zip | bcbaf690f14780385fe891ef091e4857c3fa7a6fd2bcc439c4c2ce46abefc6cb | ok
+Othello2 | https://www.sinclairql.net/djw/games/othello2.zip | a16b42ad4f757c704782d09ce76d8ce77d19f57d0712103afbf27612183418b6 | no: compiled with Supercharge: halts with "bad parameter"
+Outptr | https://www.sinclairql.net/djw/games/outptr.zip | ac010a6c54c10ea875a776cc5f5f2420be10576750f09c756834b15fa315af25 | no: shows nothing: written for the pointer environment, it seems
+Oxo3d | https://www.sinclairql.net/djw/games/oxo3d.zip | 566a426398edc85452935fd977f0c219dee9e768ef4dc0568d5a3b628d232f12 | no: compiled with Supercharge: halts with "bad parameter" | boot: EXEC_W mdv1_OXO3D_exec
+Pacman2 | https://www.sinclairql.net/djw/games/pacman.zip | 0a5833d91f1175ca0c358f93fb66fb80c64bf681939d38bab95c91d6aea5838b | dup: the same game as PACMAN
+Paladin2 | https://www.sinclairql.net/djw/games/paladin.zip | 17f62fd88496e6d3c38fa6fd730ff2f0b9ab9d24f54fe9155e55b1ceb290be71 | dup: the same game as PALADIN
+Parallax | https://www.sinclairql.net/djw/games/parallax.zip | fdc21e6de6d0559ae4f226fe5411060af2ca91c0c774eede0ee7d6a9cae00350 | ok
+Pcvql | https://www.sinclairql.net/djw/games/pcvql.zip | 439c41fc4ed322422c0835e8def6c00dd852b319d179722f35b05d2814325cb4 | ok
+Pente | https://www.sinclairql.net/djw/games/pente.zip | 244b949670563dcd3c46f5b40408a7b02bf3c393b179d38cc1173f69f5aee2f3 | no: shows nothing: written for the pointer environment, it seems
+Pontoon | https://www.sinclairql.net/djw/games/pontoon.zip | bb6d73355feef329468ce62cbf150106a647f8c3fefd3439313b262354d44e25 | ok
+Psichessql | https://www.sinclairql.net/djw/games/psichessql.zip | 8d10c8e59438a5bd67fd719b3b163fc6756de821008cd93dc795ff8e71908269 | no: its job lost its QDOS header in the zip
+Puzzel | https://www.sinclairql.net/djw/games/puzzel.zip | 0b9587a9f1e9deb3256b332cb426d7cc09882116216e134b35622e0ac12ef617 | no: says the pointer environment (ptr_gen, wman) is not there
+Puzzle | https://www.sinclairql.net/djw/games/puzzle.zip | 93e2840d119ee6ebfbaffa9514dd3b24d919969ef52da8614a2d717207b5b15c | no: says it runs only under the pointer environment
+Qball2 | https://www.sinclairql.net/djw/games/qball.zip | 05f0c0fc16382c8de7ae2c8076ab14d78b7ea53a8d8ae844f25778838d2fd6e9 | dup: QBALL, which works; this copy stops at line 30, "not found"
+Qbert3 | https://www.sinclairql.net/djw/games/qbert.zip | 3c1d7819310d403a2f440c1b924148965582a59c5b1ae850c69f0562a28e1616 | dup: QBert again, which works as Qbert and QBert2 | boot: LRUN mdv1_qbert_boot
+Qgames2 | https://www.sinclairql.net/djw/games/qgames.zip | 436f77bcc8b1f9e68b2aa006e9c6268a3ebe8ff2ec5ccd91a3956af95959a264 | dup: the same cartridge as QGAMES
+Qjewels | https://www.sinclairql.net/djw/games/qjewels.zip | d1eb84fea006863a8fa9a2b70ab5b67ecbcbed05e00b52379dce0cb3f148efd9 | no: 318K of files, more than a cartridge holds
+Qlbert | https://www.sinclairql.net/djw/games/qlbert.zip | c38af6ebed30500a2bba86b1d36e6cff8d57b17715956886efb4a8cb8448644e | no: shows nothing: written for the pointer environment, it seems
+Qlf | https://www.sinclairql.net/djw/games/qlf.zip | 19bf105ee7423f6cf8416606864bafde548c4dfa849bef4af3e37c880dc09173 | ok
+Qlingo | https://www.sinclairql.net/djw/games/qlingo.zip | b9ec98376f152d94c8233f24ef1ce59dd923a823c92d384d4880e291ed29d609 | no: stops at line 210, "error in expression": FLEN, a Toolkit 2 function
+QlotskiSou | https://www.sinclairql.net/djw/games/qlotski_source.zip | 34e9c70da1b0a8e46358dd433d9213189d47379ed58f1fd417d1ad26174f4aa7 | no: the sources of QLotski
+Qltris | https://www.sinclairql.net/djw/games/qltris.zip | db9694208334550ded3fe27e26b15fe204d35b3871984e1c696a8346e107ee82 | no: says it runs only under the pointer environment
+Qltron2010 | https://www.sinclairql.net/djw/games/qltron2010.zip | 3ba4efd52ce1cf9e309919f17547003d700cf7f258d695678eb374c9b45f3f8e | no: no boot, and no one program to start: sources, a floppy image or a collection | boot: LRUN mdv1_TRON_bas
+Qlwar | https://www.sinclairql.net/djw/games/qlwar.zip | 724c729d2ef542283262c81d30fb4937515e8a4b5c7e9c0464cef4f13e790e76 | no: 175K of files, more than a cartridge holds
+Qopoly | https://www.sinclairql.net/djw/games/qopoly.zip | b5ded5d591523d2613f81e1883d5c290872003eeb063afa4563f0fd59b39cdcd | ok | note: asks about the hardware: no Toolkit 2, microdrives
+Qpuzzle | https://www.sinclairql.net/djw/games/qpuzzle.zip | f9144359436f471787f2808a57f6679711d365d769319bd7f4e768a2933f8c62 | ok
+Qslam | https://www.sinclairql.net/djw/games/qslam.zip | e7e19a357b338cb3f00fc28840a24ae6111926fc228e198069a797b0f2d38585 | no: stays at its loading screen
+Qslot | https://www.sinclairql.net/djw/games/qslot.zip | 4d057a239a0d6677614964b287611c227572eebf8784ce8cb15fede6d6662c52 | ok | boot: a=RESPR(5824):LBYTES mdv1_QSLOTS_cde,a:CALL a | boot: LRUN mdv1_QSLOTS_bas
+Qstar | https://www.sinclairql.net/djw/games/qstar.zip | 6cb4bc56c5ae001f72e7a4cda90ba59389c5c30de8cebdfb56df8dc98808150a | no: wants Toolkit 2: its extensions say they are not loaded | boot: EXEC_W mdv1_QStar_exe;"mdv1_"
+QstarImg | https://www.sinclairql.net/djw/games/qstar_img.zip | 64b967a06a9a2df6297c539b18d7b62dc5529ac1d1afd4f37004ffcf6ebdeca2 | no: a floppy disk image
+QstarMdv | https://www.sinclairql.net/djw/games/qstar_mdv.zip | 0f12e3958b3c39157307680f964705ebc7fd4e27057c77499eb342eaae28e85a | no: QStar, which wants Toolkit 2
+Qthello | https://www.sinclairql.net/djw/games/qthello.zip | 88d3b035fa4ffaf50e5eba8a6e3c98a6576ec09501540ef846aad2aeb1d1ecce | ok | boot: MODE 8 | boot: LRUN mdv1_Qthello_bas
+Quizmaster | https://www.sinclairql.net/djw/games/quizmaster.zip | 5ced3af157b2480897ce6bca53d641d81e9766c2af5097a53768db9239a56c71 | no: 237K of files, more than a cartridge holds
+Quzzle | https://www.sinclairql.net/djw/games/quzzle.zip | 19b8f7e0ccec699528403a77b5245a2463047fde646774f9f2db698e38e58429 | no: shows nothing: written for the pointer environment, it seems
+Radar | https://www.sinclairql.net/djw/games/radar.zip | 6b5d40c6225a16496bf8842de6cd29f730f6cda6fccfe2a691f3c346e341c7d6 | ok
+Radar2 | https://www.sinclairql.net/djw/games/radar2.zip | 5b61fc5d43a4b194cf63b23870e14b5d8177bdd254205b74147dc742ced4348d | dup: Radar, in Norwegian
+React | https://www.sinclairql.net/djw/games/react.zip | a2aafb9d2d78960c2e61052583490390f1f0e719c365a7f356a4b1f1ee4d6566 | ok
+Recconaiss | https://www.sinclairql.net/djw/games/recconaissance.zip | 5ed10382f882c7da2a817c161ea6f91b6caebd77c8a1da04c3470cad6f83022f | ok
+Reversi | https://www.sinclairql.net/djw/games/reversi.zip | 5d6a83470e0d545bc127d92a230a3a7e4d672fd11ce903013fc47af5bb604955 | no: shows nothing: written for the pointer environment, it seems
+ReversiAp | https://www.sinclairql.net/djw/games/reversi_ap.zip | 99935b2eb4ab24788803971e0ec104dc64229d4809ba0f6230e5cfefad927915 | ok
+Rockfall | https://www.sinclairql.net/djw/games/rockfall.zip | 57d06fa3c7c5307d878971359a183e1c12ab8ad5934308dd2d930ca1e1ae04c5 | ok
+Rockfallqe | https://www.sinclairql.net/djw/games/rockfallqemu.zip | 25461cec5c2d00049f561c61d87538181acd2b7bf69ca81834aacc0490cff2ce | dup: the same game as Rockfall
+Rubik | https://www.sinclairql.net/djw/games/rubik.zip | 31863ebe09baf57e08678248502ca499832601986ca36741c5daabe8b03fc6b6 | no: shows nothing: written for the pointer environment, it seems
+Runway | https://www.sinclairql.net/djw/games/runway.zip | c55bad4cdc77c126b54ef4a104b0d7011bb8078eb7546511084c61a9bbf25c16 | no: wants Toolkit 2 and the CHAN_L extension, its boot says
+Sam | https://www.sinclairql.net/djw/games/sam.zip | 88b190ff5454b1bb9a4ef9d313de4f00d3d46ae5203493a73bbc1005056c6338 | no: shows nothing: written for the pointer environment, it seems
+Same | https://www.sinclairql.net/djw/games/same.zip | d55d52161c8bd318b21a237888874cb18aa331d2cf27c929a97a8b836de1ee5c | no: shows nothing: written for the pointer environment, it seems
+Santamaze | https://www.sinclairql.net/djw/games/santamaze.zip | 8e63b65d27cc6626081eb7dedac0d38062a254a3bf0a7a670b625e717153a169 | no: stops at line 2410, "bad name": a keyword Minerva does not have
+Segn2e1q | https://www.sinclairql.net/djw/games/segn2e1q.zip | 9b61fc54aaacd72c822b2063a6531c6bfba025e41c1a8bf649e1e12153be9633 | no: shows nothing: written for the pointer environment, it seems
+Shire | https://www.sinclairql.net/djw/games/shire.zip | a7fef0dfb40485df28dad4db1b01ff28c4249ab818943786832e244ff37198e3 | ok
+Skat | https://www.sinclairql.net/djw/games/skat.zip | 8843c168b4a7535cce9c5a1e116ecc100a7caf2e3d67e7835501b442577c4879 | ok
+Snake | https://www.sinclairql.net/djw/games/snake.zip | 0ef30ad9dd70cf588ac6446210d6fd9ee6d295a749c241f9694cdbb616bbd03d | no: wants the runtime of the compiler it was made with ("runtimes missing") | boot: a=RESPR(15130):LBYTES mdv1_SNAKE_rtm,a:CALL a | boot: EXEC_W mdv1_SNAKE_obj
+Snake1 | https://www.sinclairql.net/djw/games/snake1.zip | 25ae0b76fad566408e251fdd25c0e1d7e6d9b83a99deb78aaa8c95808323b41e | no: compiled with Supercharge: halts with "bad parameter"
+Snake2 | https://www.sinclairql.net/djw/games/snake2.zip | 2569db069c32e7e786403e9d22f2e66dcabd51e50aacea48b8755cfcd236fd60 | ok
+Snakes | https://www.sinclairql.net/djw/games/snakes.zip | 5916194f545f365d25f70b9d3f92041874db8a2ec1e2aca859f354ff94d13846 | ok
+Sokoban | https://www.sinclairql.net/djw/games/sokoban.zip | 79e03a92eacf7d90cd2103b5940b4523f28c7aaf6d5250f22f1af775be12757f | no: cannot find its levels on the device it is given | type: mdv1_
+Solt1e1q | https://www.sinclairql.net/djw/games/solt1e1q.zip | 36cadef2d5211a40e8573e409b6ac068aef7c8e935b974625f0c9bfcfe0d71ed | no: shows nothing: written for the pointer environment, it seems
+Solvit | https://www.sinclairql.net/djw/games/solvit.zip | 2017420f9298efe526aaf85c4db8d71a17ea3abbef7faed7b645b79f633e993d | no: 854K of files, more than a cartridge holds
+Soqloban | https://www.sinclairql.net/djw/games/soqloban.zip | 03bcbfefae13af318793c92e8688b73f9ac8c5d3c9552ac56bfc05e0b7d88a5c | no: 234K of files, more than a cartridge holds
+SoqlobanSo | https://www.sinclairql.net/djw/games/soqloban_source.zip | c72fe16e6bc3c4755e17e0d9d096e96c53cf75c4842de13b15271e3e84f10de1 | no: the sources of SoQLoban
+Spaceinv2 | https://www.sinclairql.net/djw/games/spaceinv.zip | 91b592f818871bca679c5e87e1aa2e9a8e9f9df2492a66a920e808f23ace540e | dup: the same game as SPACEINV
+Spacepods | https://www.sinclairql.net/djw/games/spacepods.zip | 4c6676b9b8986bab16231360d66e37f0d696dde579544f7ef605e354c906a422 | dup: the same game as SPACEPOD
+SpacepodsM | https://www.sinclairql.net/djw/games/spacepods_mistfpga.zip | 5e250dc127abd487632009d75d83624eb6ffd8901ac3c72167f82f6ff1b61ab1 | dup: the same game as SPACEPOD
+Spacerai2 | https://www.sinclairql.net/djw/games/spacerai.zip | f257ecc68e4f00663ac9260837314ef0b60618b0811db314270b987cebae694c | dup: SPACERAI, which works; this copy stops at line 350, "not found"
+Squidgy | https://www.sinclairql.net/djw/games/squidgy.zip | 0da400b066a69566e5409b31c18b7cf0b7e7e3798a3f041091abaeeaaa0ad829 | no: 262K of files, more than a cartridge holds
+Squidgy2 | https://www.sinclairql.net/djw/games/squidgy2.zip | 01d857d0ee8845b17c11968dd545dcaaa35dea423ce4a3802cefe4cb5b3a4fb5 | no: 262K of files, more than a cartridge holds
+Starburs2 | https://www.sinclairql.net/djw/games/starburs.zip | 195b933d97b57e6863f7116f6f2529e7eddcf34762a279627c2276d6ab105d1f | dup: the same game as STARBURS
+Starcrus | https://www.sinclairql.net/djw/games/starcrus.zip | 34c895b18dc24b38618bd263f7698297afd08678d600922515862db4b29eba50 | ok
+Starport2 | https://www.sinclairql.net/djw/games/starport.zip | f915e4d644bbea1b08c3fffa373e5b1a06a8414eeb6a449abb0f6d5213a2a20d | dup: STARPORT, which works; this copy stops at line 140, "not found"
+Startrek | https://www.sinclairql.net/djw/games/startrek.zip | 38eece76341439962e26b4fa981109e7bcdeb02ae89899920768d66ac904fe74 | no: 324K of files, more than a cartridge holds
+Strek | https://www.sinclairql.net/djw/games/strek.zip | b105ddb94c5c143021607d6c64cd4b4e9748622447f09ca68f61ca6b1c2ebff8 | ok
+Sudoku | https://www.sinclairql.net/djw/games/sudoku.zip | e796b1e9323601b2ffbe8edc163336c0b841c2f2b55527a729f9574321039482 | no: shows nothing: written for the pointer environment, it seems
+Sudp02 | https://www.sinclairql.net/djw/games/sudp02.zip | d8ed1019608566ed9249b872c554c750384cd7ddb315385fc273f6c432647339 | no: no boot, and no one program to start: sources, a floppy image or a collection | boot: EXEC_W mdv1_sud
+Suds02 | https://www.sinclairql.net/djw/games/suds02.zip | a733b82bce1cc1ba9be15800d712b9062f476006678f1e13488b31e0c8384b00 | no: no boot, and no one program to start: sources, a floppy image or a collection
+Supremac | https://www.sinclairql.net/djw/games/supremac.zip | 6cfc95ae485a4fda822165d40940fef7482c9b18708cc9c672d176ce3603d68a | no: asks for a scenario code, from its manual
+Surround | https://www.sinclairql.net/djw/games/surround.zip | 61a4a5fdbbeac67c2f2ab092a8b83434b088e8360cb7e6405c3b6178bd14bb0b | ok
+Swipe | https://www.sinclairql.net/djw/games/swipe.zip | 4af4181779586d92d8b6c9747077268fd962435d0190b9d68225a07d2f2482f1 | no: stops at line 30, "bad name": a Toolkit 2 keyword
+Tetris | https://www.sinclairql.net/djw/games/tetris.zip | 81ceab19a8a80d558085692edca79f91696bdeccc27f609877d16056461f6dfb | no: wants Toolkit 2: OPEN_DEF and others are not loaded | boot: EXEC_W mdv1_tetris_english_exe
+Tetris3 | https://www.sinclairql.net/djw/games/tetris3.zip | 9b11565e518977f4bedd6afc8afca7443f85f6c979ccb94648147ebb7d12753e | no: compiled with Supercharge: halts with "bad parameter"
+TheWall | https://www.sinclairql.net/djw/games/the_wall.zip | 15505689758442299ad3542f0f01a635eb9cc266c7e0513b4d4a844c9dc47dbe | no: says it runs only under the pointer environment
+TheWallSou | https://www.sinclairql.net/djw/games/the_wall_source.zip | b2223093fe69e09c4103a85bdf34d9b90390ab4811a96bdd2005109d927c40c5 | no: the sources of The Wall
+Threes | https://www.sinclairql.net/djw/games/threes.zip | 31fa878080dc2486d3e00f8ef4167b52a41a0ef261dbce558d6d37ad89e15498 | ok
+Trek | https://www.sinclairql.net/djw/games/trek.zip | 2de14b0a8211516296b519af664086e65ee4bcea84e8dbbc6b96c340adc0482e | dup: the same program as Strek
+Trek1 | https://www.sinclairql.net/djw/games/trek1.zip | 417c65353e0203bbf3fbbb43b74c63062e709f5920c097e2ac124a5bff69f6da | ok
+Trek2 | https://www.sinclairql.net/djw/games/trek2.zip | 40ed8db11abcccc4233152cba12a69ea3f38d6ed2e6df912ed6ec28927c5a03f | ok
+TrollEngli | https://www.sinclairql.net/djw/games/troll_english.zip | 5e139d0665eddcd3a0ecc009bf6866d8718414fba743cf35884d4e0b33b5bd3c | ok
+TrollFrenc | https://www.sinclairql.net/djw/games/troll_french.zip | c64a1a4d853d5707a3c8c3e25cf1b0a3d23e6648f2c1f2ae0e86e8cc199cce5b | ok
+Tron | https://www.sinclairql.net/djw/games/tron.zip | 046820bdb9a7ce54fe960d948fe145ae6c17f6f0fc4832c516ee259df9cfd153 | ok
+Tunnel | https://www.sinclairql.net/djw/games/tunnel.zip | ecc68a7d0a07752a6d4eb1250b125290276099bc894182eb605abbc4283740e8 | no: says extensions it expects are not loaded
+Twoup | https://www.sinclairql.net/djw/games/twoup.zip | 07331d2b374002e1987fc29e52bb071f2c4dc8fd131cd4306258a8fe8ac6b111 | ok
+TxtElite16 | https://www.sinclairql.net/djw/games/txtElite1-6.zip | e6ee47ed748761153f3be2b98af71a2e30808fbac50acb05964cae85c4643b90 | no: shows nothing: written for the pointer environment, it seems
+Ur | https://www.sinclairql.net/djw/games/ur.zip | b9c09874f31312db554eb460dec72347247a178e763aaecc6026af53763c8047 | no: its QL version is an image in another format
+Viper | https://www.sinclairql.net/djw/games/viper.zip | dc27264ba952fcb5e91762ca3509e65db0ca992b220f0dd99e0081895809e476 | ok
+Wedgie | https://www.sinclairql.net/djw/games/wedgie.zip | c7606606673d519da86da8b81e1f4e4f97dd0b4c7abb563ac1047aaba4347c24 | ok
+Wernerql | https://www.sinclairql.net/djw/games/wernerql.zip | 5b48d1a10d28d047aed6e76f43fa9d0322700fdb94414171f3f91a7a80296d89 | ok
+Wizard | https://www.sinclairql.net/djw/games/wizard.zip | d7064174bbf20ff39b8fb253f02ba65a6e0e96c44268cc92d655a897ffba1a20 | ok
+Wordsearch | https://www.sinclairql.net/djw/games/wordsearch.zip | 1898778c189b7705d923040538e4e45f0eefeebb9ae76a5017c62b149cf088fc | no: 148K of files, more than a cartridge holds
+Wordspot | https://www.sinclairql.net/djw/games/wordspot.zip | 35a2c25d0fcf7a318f2a1ae63ddd30808bf4a72f992c12c0aac1454722873ec0 | no: 154K of files, more than a cartridge holds
+Wordwise | https://www.sinclairql.net/djw/games/wordwise.zip | 43bcfa48349868cd523ab105c3ce9d1820599d7623ac03b4b6f6e206ba76a4a3 | ok
+Wormgerm | https://www.sinclairql.net/djw/games/wormgerm.zip | a04d5ffe6fd7e085d321109c06bce5b909fc975d24c18f90bcfc43b2d66f5861 | ok
+Xox | https://www.sinclairql.net/djw/games/xox.zip | ce44f0e0f163c1ba2886be1a39a18207c2eb42e6ea8ee0db37cb3be7f928d7a8 | no: wants the runtime of the compiler it was made with ("runtimes missing")
+Xword | https://www.sinclairql.net/djw/games/xword.zip | a2076ceca939b641bb2809cbd7c1cac0b98cedd269ee5a826caf9b979f247e59 | no: 380K of files, more than a cartridge holds
+Xwords | https://www.sinclairql.net/djw/games/xwords.zip | 512d3e4f4db4a4d02d4105e8f8d2d7b34bf0f04563f3e88bf178ae82f7e2d36c | no: 198K of files, more than a cartridge holds
+Yahtzee | https://www.sinclairql.net/djw/games/yahtzee.zip | da263ac2ca7822fc7f426bd6435743d60c0e7a57e03323c0f22dfe6b2cc774c3 | ok
+Zapman2 | https://www.sinclairql.net/djw/games/zapman.zip | b56314c35a94f0823c04e1d6ae957be47dbc83d865aae0c02286eec4c9f0c738 | dup: the same game as ZAPMAN
+Zauber | https://www.sinclairql.net/djw/games/zauber.zip | 43394d75c16b73e94701ae53746245ff5b572193aee0f7d70fde35560416d55b | no: its job stops with "bad name" at CLCHP, a Toolkit 2 keyword

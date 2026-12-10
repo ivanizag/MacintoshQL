@@ -61,6 +61,11 @@ $(B)/macql.hda: tools/mqlhd.py tools/qdoszip.py $(BOOTFILES) $(MQL_ROM) $(foreac
 $(B)/halonly.hda: tools/mqlhd.py $(BOOTFILES)
 	$(MQLHD)
 
+# the disk with the library of QL software: tools/getsoft.py downloads it
+# into build/soft/cache, or MQL_CACHE
+library: $(B)/macql.hda tools/getsoft.py tools/library.txt
+	python3 tools/getsoft.py library $(B)/library.hda
+
 # Minerva as released, rebuilt from its sources
 minerva: $(B)/minerva/Minerva_$(MINERVA_VER).bin
 
@@ -80,4 +85,4 @@ verify-minerva: $(B)/minerva/Minerva_$(MINERVA_VER).bin $(B)/reference/Minerva_$
 clean:
 	rm -rf $(B)
 
-.PHONY: all minerva verify-minerva clean
+.PHONY: all library minerva verify-minerva clean

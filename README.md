@@ -22,22 +22,44 @@ Copy `build/macql.hda` to a BlueSCSI's SD card, for example as
 starts; F1 or F2 runs `mdv1_boot` if mdv1 has a cartridge. What the QL writes
 to a cartridge is saved on the disk at once.
 
-Cartridges go in on the PC, with [tools/mqlhd.py](tools/mqlhd.py):
+The disk has a shelf of cartridges, 16 unless `new --shelf N` says more,
+and eight drives that hold cartridges of the shelf. On the Mac, the keypad's
+7 shows the drives and the shelf: the arrows and Tab choose, 1 to 8 or
+Return put the cartridge chosen in a drive, Del takes it out, and the
+keypad's 7 again goes back to the QL, which goes on running meanwhile. A
+drive that is running is not changed.
+
+Cartridges go onto the shelf on the PC, with [tools/mqlhd.py](tools/mqlhd.py):
 
 ```
-tools/mqlhd.py put build/macql.hda 1 chess.zip      # a zip made on QDOS
+tools/mqlhd.py put build/macql.hda 1 chess.zip      # a zip made on QDOS, in mdv1_
 tools/mqlhd.py put build/macql.hda 2 blank:Data     # a formatted, empty one
-tools/mqlhd.py put build/macql.hda 3 game.mdv       # a QLay image
+tools/mqlhd.py add build/macql.hda game.mdv         # a QLay image, on the shelf
+tools/mqlhd.py insert build/macql.hda 3 Game        # from the shelf into mdv3_
+tools/mqlhd.py eject build/macql.hda 3
 tools/mqlhd.py list build/macql.hda
-tools/mqlhd.py get build/macql.hda 2 backup.mdv
+tools/mqlhd.py get build/macql.hda Data backup.mdv
 tools/mqlhd.py keyboard build/macql.hda es          # us, uk, es, de or fr
 ```
+
+### A library of QL software
+
+`./dmake library` makes `build/library.hda`: a disk with the QL programs
+that were found to work on MacintoshQL, 130 of them, each on its cartridge
+of the shelf, and a catalogue in mdv1_ that lists them. The programs are
+freeware from Dilwyn Jones's QL pages; [tools/getsoft.py](tools/getsoft.py)
+downloads them into `build/soft/cache` (or `MQL_CACHE`), checking each
+download's SHA-256, and [tools/library.txt](tools/library.txt) says what
+each is and whether it works, or why not. Nothing downloaded is in this
+repository. `tools/getsoft.py library DISK --all` puts in all that can be
+started, working or not; `survey` makes the cartridges for the test that
+tries them all (`tests/software_test.go`).
 
 The keys type what their keycaps say, on the Plus keyboard of the layout
 chosen: Option types the third character a key has (@ on the Spanish G) and
 is ALT on the others; Command is CTRL. The keypad has the QL's keys: Clear is
 ESC, 1 to 5 are F1 to F5, Enter is ENTER. Its 0 shows a diagram of what each
-key types, and takes it away. Its 6 changes how the QL's colours
+key types, and takes it away. Its 7 shows the drives (above). Its 6 changes how the QL's colours
 become black and white: dithered greys, or with no dither each of the two
 greys black or white (red and green in mode 4), and round again.
 
