@@ -36,8 +36,8 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: build/soft/cache
-          key: downloads-${{ hashFiles('tools/getsoft.py', 'tools/library.txt') }}
-          restore-keys: downloads-
+          key: soft-${{ hashFiles('tools/getsoft.py', 'tools/library.txt') }}
+          restore-keys: soft-
       - name: Restore the Minerva builds
         id: minerva
         uses: actions/cache/restore@v6

@@ -37,8 +37,8 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: MacintoshQL/build/soft/cache
-          key: downloads-${{ hashFiles('MacintoshQL/tools/getsoft.py', 'MacintoshQL/tools/library.txt') }}
-          restore-keys: downloads-
+          key: soft-${{ hashFiles('MacintoshQL/tools/getsoft.py', 'MacintoshQL/tools/library.txt') }}
+          restore-keys: soft-
 
       # Minerva, as released and patched for the Mac, takes QMAC about 3.5
       # minutes each under sQLux. The two ROMs are kept, keyed on all their
