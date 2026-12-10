@@ -13,7 +13,9 @@ Environment), for Minerva's ROM/link and for our own link files:
 2. The link file names what to link: object files (_rel) and libraries
    (_lib). A library, dev7_m_ss_lib, is the object files listed in the cct
    file of its directory, one after the other. Every source behind them is
-   assembled with QMAC, in one sQLux run.
+   assembled with QMAC, in sQLux runs side by side, one a processor
+   (--jobs), each with its share of the sources: QMAC takes about a second
+   a source, and one sQLux runs on one processor.
 3. The libraries are put together here, on the host.
 4. QLINK links them, in a second sQLux run, following the link file with the
    QMake parameters #0, #1... replaced and its "program" line taken out
@@ -24,6 +26,7 @@ WORK; the linker's map goes beside the image. The exit status is 0 when the
 image was made.
 """
 import argparse, os, re, shutil, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
 
 SQLUX_ROMS = '/opt/sqlux/roms'
 SQLUX_ROM = 'Minerva_1.98a1.bin'      # the ROM sQLux runs the tools under
@@ -97,13 +100,16 @@ def rels_of(cct):
 
 def run_sqlux(work, basic, log, timeout):
     """run a SuperBASIC program in sQLux; the program writes its log to
-    dev7_LOG and ends with EMU_EXIT, 0 when everything went right"""
-    with open(os.path.join(work, 'run.bas'), 'w') as f:
+    dev7_LOG and ends with EMU_EXIT, 0 when everything went right. The
+    program and the emulator's settings are named after the log, so that
+    runs with different logs can go side by side in one WORK"""
+    run = log.lower() + '_bas'
+    with open(os.path.join(work, run), 'w') as f:
         f.write('\n'.join(basic) + '\n')
     logpath = os.path.join(work, log)
     if os.path.exists(logpath):
         os.remove(logpath)
-    ini = os.path.join(work, 'sqlux.ini')
+    ini = os.path.join(work, log.lower() + '.ini')
     with open(ini, 'w') as f:
         f.write(f'''SYSROM = {SQLUX_ROM}
 ROMDIR = {SQLUX_ROMS}/
@@ -120,7 +126,7 @@ DEVICE = DEV8,{QMAC_DIR}/,qdos-like
     # QMAC and QLINK wait for a key when they find errors, and there is no
     # one at the keyboard: the log is watched, and the run stopped as soon as
     # it reports errors
-    p = subprocess.Popen(['sqlux', '-f', ini, '-v', '0', '-b', 'LRUN dev7_run_bas'],
+    p = subprocess.Popen(['sqlux', '-f', ini, '-v', '0', '-b', f'LRUN dev7_{run}'],
                          cwd=work, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     deadline, status = time.time() + timeout, None
     while status is None:
@@ -168,6 +174,9 @@ def main():
                     'puts a run time relocation table over the start of the '
                     'image when there is one')
     ap.add_argument('--timeout', type=int, default=300)
+    ap.add_argument('--jobs', type=int, default=os.cpu_count() or 1,
+                    help='sQLux runs that assemble side by side; one a '
+                    'processor if not said')
     a = ap.parse_args()
 
     work = os.path.abspath(a.work)
@@ -202,30 +211,50 @@ def main():
             if rel.lower().endswith('_rel') and rel[:-4] not in sources:
                 sources.append(rel[:-4])
 
-    # 1. assemble
-    basic = basic_header('ASMLOG')
-    n = 200
+    # 1. assemble, in groups side by side: the biggest sources first, each
+    # to the group with the least to do so far
+    size = {}
     for src in sources:
-        if not find(work, strip_dev(src) + '_asm'):
+        path = find(work, strip_dev(src) + '_asm')
+        if not path:
             raise SystemExit(f'no source for {src}')
-        errs = src + '_err'
-        basic.append(f'{n} PRINT#3;"ASM {src}": EW dev8_QMAC,#3;"{src} -errors {errs} -nosym"')
-        n += 10
-    basic += [f'{n} PRINT#3;"ASSEMBLED": CLOSE#3: EMU_EXIT 0']
-    status, log, out = run_sqlux(work, basic, 'ASMLOG', a.timeout)
-    open(os.path.join(work, 'asm.log'), 'w').write(log + '\n--- sqlux ---\n' + out)
-    if status == 'errors':
-        pass        # the listings below say which
-    elif status != 0 or 'ASSEMBLED' not in log:
-        print(log[-3000:], out[-2000:], sep='\n')
-        raise SystemExit(f'assembly failed (sqlux status {status}), see {work}/asm.log')
+        size[src] = os.path.getsize(path)
+    groups = [[] for _ in range(max(1, min(a.jobs, len(sources))))]
+    load = [0] * len(groups)
+    for src in sorted(sources, key=lambda s: -size[s]):
+        g = load.index(min(load))
+        groups[g].append(src)
+        load[g] += size[src]
+
+    def assemble(i):
+        basic = basic_header(f'ASMLOG{i}')
+        n = 200
+        for src in groups[i]:
+            errs = src + '_err'
+            basic.append(f'{n} PRINT#3;"ASM {src}": EW dev8_QMAC,#3;"{src} -errors {errs} -nosym"')
+            n += 10
+        basic += [f'{n} PRINT#3;"ASSEMBLED": CLOSE#3: EMU_EXIT 0']
+        return run_sqlux(work, basic, f'ASMLOG{i}', a.timeout)
+
+    with ThreadPoolExecutor(len(groups)) as pool:
+        runs = list(pool.map(assemble, range(len(groups))))
+    with open(os.path.join(work, 'asm.log'), 'w') as f:
+        for i, (status, log, out) in enumerate(runs):
+            f.write(f'=== run {i}: sqlux status {status}\n{log}\n--- sqlux ---\n{out}\n')
+    status = 'errors' if any(r[0] == 'errors' for r in runs) else 0
+    for st, log, out in runs:
+        if st != 'errors' and (st != 0 or 'ASSEMBLED' not in log):
+            print(log[-3000:], out[-2000:], sep='\n')
+            raise SystemExit(f'assembly failed (sqlux status {st}), see {work}/asm.log')
     bad = [s for s in sources if errors_in(work, s, a.pic)]
     if bad:
         for s in bad:
             print(open(find(work, strip_dev(s) + '_err'), encoding='latin-1').read())
         raise SystemExit(f'{len(bad)} sources with errors: {", ".join(bad)}')
     if status == 'errors':
-        print(log[-3000:])
+        for st, log, out in runs:
+            if st == 'errors':
+                print(log[-3000:])
         raise SystemExit(f'the assembler reported errors, see {work}/asm.log')
 
     # 2. the libraries

@@ -334,8 +334,10 @@ it was written for: Quanta's **QMAC** 1.06 and **QLINK**, QDOS programs
 run in **sQLux** with no window. QMake is replaced by
 [tools/qlmake.py](tools/qlmake.py), which reads `ROM/link` and the `cct`
 files and does three things:
-- assembles every source in one sQLux run (`EW dev8_QMAC,#3;...`, with the
-  report going to a log file);
+- assembles the sources in sQLux runs side by side, one a processor, each
+  with its share, the biggest sources first (`EW dev8_QMAC,#3;...`, with
+  each run's report going to its log file): QMAC takes about a second a
+  source, and one sQLux keeps one processor busy;
 - concatenates the libraries on the host;
 - links in a second run.
 
@@ -345,8 +347,10 @@ repository. [tools/qdoszip.py](tools/qdoszip.py) unpacks them with their
 QDOS headers (the data space of a job), which a plain unzip loses.
 
 `./dmake verify-minerva` rebuilds the unmodified 1.98j4 and compares it
-with the released `Minerva_1.98j4.bin`. They are identical. It takes
-about 3½ minutes; incremental builds are a later improvement.
+with the released `Minerva_1.98j4.bin`. They are identical. Its 201
+sources take about 12 seconds with 24 processors and under a minute with
+the 4 of GitHub's runners, against 3½ minutes in a single run. Assembling
+only the sources that changed is a later improvement.
 
 Things learnt on the way:
 - sQLux needs `SDL_RENDER_DRIVER=software` to run on SDL's dummy video
