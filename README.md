@@ -11,7 +11,7 @@ disks ready to use:
 
 - `macql-basic.hda`: Minerva and Toolkit II with empty drives, to start
   SuperBASIC
-- `macql-classics.hda`: the 16 best known QL programs
+- `macql-classics.hda`: 16 well known QL programs
 - `macql-library.hda`: the whole library of QL software that works
 - `mqlhd.py`, with `qdoszip.py` beside it: the script to work with the
   disks, to put cartridges on the shelf and in the drives, take them off
@@ -105,10 +105,6 @@ emulator, which they expect beside this repository (`../izmac`). You need Go:
 ```
 go test ./tests/
 ```
-
-The Macintosh Plus ROM is Apple's and is not part of this project: the tests
-use `MACPLUS_ROM`, or `~/.cache/macql/macplus.rom`, downloaded there the
-first time.
 
 GitHub Actions run the tests on every push (`.github/workflows/tests.yml`).
 Pushing a version tag, `v1.0` for example, builds the disks of a release and
