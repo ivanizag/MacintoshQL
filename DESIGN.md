@@ -197,6 +197,16 @@ only files of type 0, and a few zips have BASIC programs marked otherwise,
 which `getsoft.py` puts right; its OPEN takes a third parameter Minerva's
 ignored (Wordwise has one, changed by its line in the list).
 
+### The pointer environment
+
+Loaded by the programs that want it, not at boot: it changes how every
+program's windows behave, and some of the older ones mind. `getsoft.py`'s
+`pe` option puts `ptr_gen` 2.06 and `wman` 2.08 (a row of Dilwyn Jones's
+table, for Minerva) on the cartridge, and LRESPRs them in lines 1 and 2 of
+its boot. `hot_rext` is left out: hotkeys, which nothing here needs, and
+13K that some cartridges have not to spare. It is downloaded into the cache
+as Toolkit II is.
+
 ### Minerva patches
 Minerva's QL-specific hardware access all goes through `inc/pc` (ZX8302)
 and `inc/mc` (`mc_stat`). Every file that uses them is listed below:
@@ -346,8 +356,9 @@ timings it gives are optimistic. Keep margins.
    on sQLux or a real QL for comparison.
 4. **Real software.** `tests/software_test.go` starts each cartridge that
    `tools/getsoft.py survey DIR` made (`MQL_SOFTWARE=DIR/list.txt`), checks
-   that nothing goes wrong underneath, and saves screenshots after 2 and 4
-   seconds (`MQL_SHOTS`), which were looked at, one by one, to say what
+   that nothing goes wrong underneath, and saves screenshots 15 and 60
+   seconds after F1, and 10 seconds after Space and after ENTER
+   (`MQL_SHOTS`), which were looked at, one by one, to say what
    works in `tools/library.txt`. Occasional runs on a real Plus.
 
 izmac pull requests expected:
@@ -387,7 +398,8 @@ Bus contention will not be modelled.
 5. ✅ Microdrive images in RAM, written through to the SCSI disk; the QL
    starts from SCSI with no floppy; cartridges made on the PC.
 6. ✅ Real software: the shelf of cartridges and the keypad's 7 to change
-   them; Toolkit II in the ROM port; the library of 149 programs that
+   them; Toolkit II in the ROM port; the pointer environment on the
+   cartridges of the programs that want it; the library of 175 programs that
    work, out of 295 tried, and what keeps the others out
    (`tools/library.txt`).
 
@@ -401,10 +413,12 @@ Bus contention will not be modelled.
 - **Protection of the ROM area:** no MMU, so check the vector page every
   frame and restore it from the pristine copy; a checksum of the rest of
   Minerva in the status block, to see when a program writes over it.
-- **The pointer environment:** what keeps most of the programs that
-  don't work out of the library, about 30 of them. With Toolkit II in ROM
-  it could load at boot (ptr_gen, wman, hot_rext, with LRESPR), and the
-  Mac's mouse would be its pointer.
+- **The mouse, as the pointer environment's pointer:** to find out whether
+  ptr_gen drives the QIMI interface by itself, so that the hardware layer
+  need only make the Mac's mouse look like one, or whether it takes a
+  driver of our own. One button: a click is HIT, Option or Command with a
+  click is DO. And later, if wanted, the pointer environment loaded at
+  boot, for everything, rather than by the programs that want it.
 - **Supercharge:** programs compiled with it halt with "bad parameter" at
   their first WINDOW or OPEN; to be looked at, whether it is Minerva's or
   ours.

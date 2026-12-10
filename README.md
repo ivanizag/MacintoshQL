@@ -45,7 +45,7 @@ tools/mqlhd.py keyboard build/macql.hda es          # us, uk, es, de or fr
 ### A library of QL software
 
 `./dmake library` makes `build/library.hda`: a disk with the QL programs
-that were found to work on MacintoshQL, 149 of them, each on its cartridge
+that were found to work on MacintoshQL, 175 of them, each on its cartridge
 of the shelf, and a catalogue in mdv1_ that lists them. The programs are
 freeware from Dilwyn Jones's QL pages; [tools/getsoft.py](tools/getsoft.py)
 downloads them into `build/soft/cache` (or `MQL_CACHE`), checking each
@@ -66,6 +66,15 @@ granted (ALCHP, FLEN, CURSEN, WCOPY, EX, DATA_USE and many more). The build
 downloads it from Marcel Kilgus's release into `build/soft/cache`: it is
 free to use, but not part of this repository. `TOOLKIT= ./dmake` builds a
 disk with Minerva alone.
+
+### The pointer environment
+
+The programs that want the pointer environment (overlapping windows, the
+pointer, menus) have it on their cartridge: `ptr_gen` and `wman`, from
+Dilwyn Jones's page, which their boot loads first. The catalogue marks them
+`PE`. Once loaded it stays until the QL is reset, and loading it again does
+no harm. With no mouse yet, the arrows move the pointer, Space is HIT and
+ENTER is DO.
 
 The keys type what their keycaps say, on the Plus keyboard of the layout
 chosen: Option types the third character a key has (@ on the Spanish G) and

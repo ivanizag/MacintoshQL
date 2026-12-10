@@ -52,6 +52,8 @@ or 'untested'. The OPTIONs:
     type: LINE     typed in once it is going, for the survey
     sub: OLD => NEW  text of its SuperBASIC programs changed, to put right
                    what Toolkit II takes otherwise than Minerva did
+    pe             it wants the pointer environment: ptr_gen and wman go on
+                   the cartridge, and the boot loads them first
     classic        one of the classics: the best known of the QL's software,
                    on the smaller disk of `library --classics`
     drop: NAME     a file of the zip left off the cartridge, by its QDOS
@@ -93,7 +95,7 @@ class Program:
         if len(self.name) > 10:
             sys.exit(f'{LIST}:{number}: {self.name}: a medium name is 10 characters at most')
         self.member = self.start = self.note = None
-        self.classic = False
+        self.classic = self.pe = False
         self.boot, self.typed, self.drop, self.subs = [], [], [], []
         for opt in fields[4:]:
             key, _, value = opt.partition(':')
@@ -110,6 +112,8 @@ class Program:
                 self.note = value
             elif key == 'classic':
                 self.classic = True
+            elif key == 'pe':
+                self.pe = True
             elif key == 'drop':
                 self.drop.append(value.lower())
             elif key == 'sub':
@@ -290,7 +294,8 @@ def build(p):
     if len(data) == mqlhd.MDV_LEN:
         image = mqlhd.repaired(what, data)
         files = mqlhd.files_of(image)
-        if not p.boot and not p.subs and 'boot' in (f[0].lower() for f in files):
+        if not p.boot and not p.subs and not p.pe and \
+                'boot' in (f[0].lower() for f in files):
             return mqlhd.renamed(image, p.name) # as it is: it starts by itself
     elif data[:2] == b'PK':
         files = [f for f in zip_files(data)
@@ -298,6 +303,8 @@ def build(p):
     else:
         raise LookupError(f'{what}: neither a QLay image nor a zip')
     files = localised(boot_for(p, files))
+    if p.pe:
+        files = with_pe(files)
     for old, new in p.subs:
         files = [(n, d.replace(old, new) if t == 0 and basic_text(d) else d, t, s)
                  for n, d, t, s in files]
@@ -318,14 +325,14 @@ def catalogue(progs):
         'PRINT "cartridge, put it in mdv1_ with 1 and take the drives away"',
         'PRINT "with the keypad\'s 7 again, then LRUN mdv1_boot. F2 or F4:"',
         'PRINT "start the QL with that key for it. COPY mdv1_notes_txt TO"',
-        'PRINT "scr shows more."',
+        'PRINT "scr shows more. PE: it loads the pointer environment."',
         'PRINT',
     ]
     entries, notes = [], []
     for n, (p, image) in enumerate(progs, 2):
         name = mqlhd.medium(image) or p.name
         mark = f' {p.start}' if p.start in ('F2', 'F4') else ''
-        entries.append(f'{n:3} {name}{mark}')
+        entries.append(f'{n:3} {name}{mark}{" PE" if p.pe else ""}')
         if p.note or mark:
             notes.append(f'{name}: ' + '; '.join(
                 x for x in (f'start with{mark}' if mark else '', p.note or '') if x))
@@ -336,6 +343,53 @@ def catalogue(progs):
     text = '\n'.join(notes) + '\n'
     return mqlhd.cartridge('Catalogue', [('boot', boot.encode('latin-1'), 0, 0),
                                          ('notes_txt', text.encode('latin-1'), 0, 0)])
+
+
+# The pointer environment, from Dilwyn Jones's page: its files "can now be
+# made available free of charge", but they are not part of this repository.
+# ptr_gen and wman of one row of his table, which go together and work
+# with Minerva.
+PE_BASE = 'https://sinclairql.net/djw/pe/'
+PE_FILES = [        # zip, its SHA-256, the file in it, its QDOS name
+    ('ptrgen206.zip', '5b52d6840f3c3425f398b903093331433ceccb1eea218d3aebbf79526cb8d8af',
+     'ptr.gen', 'ptr_gen'),
+    ('wman208.zip', 'c12986c6f458cea2acb27d5b2a08e529d12192d32724d52c75b9a58a18f10840',
+     'wman', 'wman'),
+]
+# hot_rext 2.31 (hotrext231_e.zip) of the same row is left out: hotkeys,
+# which no program here needs, and 13K that some cartridges have not to spare
+
+
+def pe_files():
+    """the files of the pointer environment, downloaded once into the cache"""
+    os.makedirs(CACHE, exist_ok=True)
+    files = []
+    for zname, sha, member, name in PE_FILES:
+        path = os.path.join(CACHE, 'pe_' + zname)
+        if not os.path.exists(path):
+            print('fetching', PE_BASE + zname)
+            download(PE_BASE + zname, path)
+        data = open(path, 'rb').read()
+        if hashlib.sha256(data).hexdigest() != sha:
+            raise LookupError(f'{path} is not the file it was')
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            files.append((name, z.read(member), 0, 0))
+    return files
+
+
+def with_pe(files):
+    """the files with the pointer environment's, and a boot that loads it
+    (LRESPR, Toolkit II's) in lines before its own"""
+    pe = pe_files()
+    names = {n for n, *_ in pe}
+    files = [f for f in files if f[0].lower() not in names]
+    boot = next(f for f in files if f[0].lower() == 'boot')
+    text = boot[1]
+    first = re.match(rb'\s*(\d+)', text)
+    if not first or int(first.group(1)) <= len(pe):
+        raise LookupError('its boot leaves no lines before it for the pointer environment')
+    lines = b''.join(b'%d LRESPR mdv1_%s\n' % (i + 1, n.encode()) for i, (n, *_) in enumerate(pe))
+    return [f for f in files if f is not boot] + pe + [('boot', lines + text, 0, 0)]
 
 
 # Toolkit II: freely distributed, but not with a licence that says so, so
