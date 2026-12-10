@@ -4,6 +4,9 @@ Unmodified Sinclair QL software running natively on a Macintosh Plus with
 4 MB, on a Minerva ROM adapted to the Mac's hardware. Work in progress: see
 [doc/DESIGN.md](doc/DESIGN.md) for the design and the phases.
 
+<a href="doc/activities/first-steps.md"><img src="doc/activities/images/first-steps/changed.png" width="400" alt="A SuperBASIC program drawing circles"></a>
+<a href="doc/activities/chess.md"><img src="doc/activities/images/chess/3d.png" width="400" alt="Psion Chess's board in 3D"></a>
+
 ## Downloading
 
 Each [release](https://github.com/ivanizag/MacintoshQL/releases) has the
