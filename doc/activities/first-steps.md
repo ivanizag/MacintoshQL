@@ -3,9 +3,9 @@
 [Back to the activities](README.md)
 
 The Sinclair QL came out in 1984, the same year as the Macintosh, and was as
-different from it as two computers of that year could be. Both had a
-Motorola 68000 inside, but the QL had no mouse, no icons and no windows to
-drag: switched on, it asked one question, monitor or television, and then
+different from it as two computers of that year could be. The Macintosh
+had a Motorola 68000 inside and the QL a 68008, the same processor on an
+eight bit bus, but the QL had no mouse, no icons and no windows to drag: switched on, it asked one question, monitor or television, and then
 waited in **SuperBASIC**, a BASIC with procedures, long names and loops that
 end with the name of their variable. Its operating system, QDOS, did more
 than it let on, running several programs at once in windows of the screen.
@@ -21,7 +21,7 @@ changes a program in SuperBASIC.
 [latest release](https://github.com/ivanizag/MacintoshQL/releases): Minerva
 and Toolkit II, with empty drives.
 
-### On a real Macintosh Plus
+### On a Macintosh Plus
 
 Copy `macql-basic.hda` to the SD card of a
 [BlueSCSI](https://bluescsi.com/) as `HD00_512.hda`, the disk at SCSI ID 0,

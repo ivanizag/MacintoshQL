@@ -9,7 +9,7 @@ for MacintoshQL's users. It follows the ones of izmac and izpet.
 
 An activity is one thing to do with a Sinclair QL running on a Macintosh
 Plus, walked through step by step, with what the screen shows on the way. It
-is written for someone with a real Plus and a BlueSCSI; the pictures are made
+is written for someone with a Macintosh Plus and a BlueSCSI; the pictures are made
 on izmac, which shows what the Plus would. Its parts are:
 
 - a page, `doc/activities/<name>.md`;

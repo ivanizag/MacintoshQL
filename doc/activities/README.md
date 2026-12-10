@@ -6,7 +6,7 @@ MacintoshQL makes a Macintosh Plus a Sinclair QL, running the QL's own
 software. These pages each take one thing to do with it and walk through it,
 step by step, with what you will see on the way.
 
-They are written for a real Macintosh Plus with 4MB and a
+They are written for a Macintosh Plus with 4MB and a
 [BlueSCSI](https://bluescsi.com/): each page says which disk of the
 [latest release](https://github.com/ivanizag/MacintoshQL/releases) to copy to
 its SD card. The pictures are made on the [izmac](https://github.com/ivanizag/izmac)

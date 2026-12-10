@@ -11,8 +11,8 @@ when MacintoshQL or the instructions change.
 
 The machine is izmac, a Macintosh Plus with 4MB, on the disks ./dmake makes,
 which are the disks of a release: build/macql.hda is macql-basic.hda and
-build/classics.hda is macql-classics.hda. The pages are written for a real
-Plus, and the pictures are what one shows.
+build/classics.hda is macql-classics.hda. The pages are written for a
+Macintosh Plus, and the pictures are what one shows.
 */
 
 import (
