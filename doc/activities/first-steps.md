@@ -2,13 +2,15 @@
 
 [Back to the activities](README.md)
 
-The Sinclair QL came out in 1984, the same year as the Macintosh, and was as
-different from it as two computers of that year could be. The Macintosh
-had a Motorola 68000 inside and the QL a 68008, the same processor on an
-eight bit bus, but the QL had no mouse, no icons and no windows to drag: switched on, it asked one question, monitor or television, and then
-waited in **SuperBASIC**, a BASIC with procedures, long names and loops that
-end with the name of their variable. Its operating system, QDOS, did more
-than it let on, running several programs at once in windows of the screen.
+The Sinclair QL came out in 1984, the same year as the Macintosh. Inside,
+the two were close: the Macintosh had a Motorola 68000, and the QL a 68008,
+the same processor on an eight bit bus. Outside, they were as different as
+two computers of that year could be. The QL had no mouse, no icons and no
+windows to drag: switched on, it asked one question, monitor or television,
+and then waited in **SuperBASIC**, a BASIC with procedures, long names and
+loops that end with the name of their variable. Its operating system, QDOS,
+did more than it let on, running several programs at once in windows of the
+screen.
 
 MacintoshQL makes a Macintosh Plus with 4MB start as a QL, with Minerva, a
 later and improved version of the QL's ROM. This page switches it on, turns
