@@ -1,4 +1,4 @@
-# Things to do with a QL on a Macintosh Plus
+# Things to do with Macintosh QL
 
 [Back to the README](../../README.md)
 

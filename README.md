@@ -20,7 +20,7 @@ to:
 
 ## Activities
 
-[Things to do with a QL on a Macintosh Plus](doc/activities/README.md):
+[Things to do with Macintosh QL](doc/activities/README.md):
 step by step pages, with pictures, from switching on to the programs of the
 classics disk.
 
