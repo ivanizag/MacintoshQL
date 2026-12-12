@@ -45,6 +45,7 @@ func TestActivityScreenshots(t *testing.T) {
 	t.Run("games", gamesScreenshots)
 	t.Run("mines", minesScreenshots)
 	t.Run("qpac2", qpac2Screenshots)
+	t.Run("cartridges", cartridgesScreenshots)
 }
 
 const (
@@ -116,11 +117,16 @@ func plusWith(t *testing.T, disk string) *izmac.Mac {
 	}
 	copyOf := filepath.Join(t.TempDir(), filepath.Base(disk))
 	must(t, os.WriteFile(copyOf, data, 0o644))
+	return plusOn(t, copyOf)
+}
 
+// plusOn is the same with the disk itself: what the QL writes goes into it
+func plusOn(t *testing.T, disk string) *izmac.Mac {
+	t.Helper()
 	config := izmac.NewConfiguration()
 	config.RomFile = macPlusRom(t)
 	config.RamSizeKb = 4096
-	config.DiskFiles = []string{copyOf}
+	config.DiskFiles = []string{disk}
 	config.PramFile = filepath.Join(t.TempDir(), "pram.bin")
 	config.Printer = izmac.PrinterNone
 	config.Clipboard = false

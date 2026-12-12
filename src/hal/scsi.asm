@@ -14,9 +14,11 @@
 * At the start the cartridges are read into their places in RAM. Then every
 * sector Minerva writes goes to the disk at once, the two or three blocks it
 * lies on, and FORMAT writes the whole image. Nothing waits in RAM to be
-* saved: a reset or switching off loses nothing written.
+* saved: a reset or switching off loses nothing written. The first write to
+* a cartridge marks it as changed on the shelf, for tools/mqlhd.py to say
+* which to take back.
 
-        xdef    hal_mdload,hal_mdslot,hal_mdput
+        xdef    hal_mdload,hal_mdslot,hal_mdput,hal_mdmed
 
         include 'dev7_mql_inc_hal'
 
@@ -521,37 +523,53 @@ mdhead
         lea     sh_head,a1
         bra.l   scrw
 
+* The medium name of the image at a4, that of the first sector it has
+* a0 -  o- the name, 10 spaces for a cartridge never formatted
+* d0 -  o- 0, or -1 if it was never formatted (flags set)
+* d3 destroyed
+hal_mdmed
+        move.l  a4,a0
+        moveq   #0,d3
+mdmfind
+        cmp.w   #$ffff,10(a0)
+        beq.s   mdmfnd
+        lea     md.slot(a0),a0
+        addq.w  #1,d3
+        cmp.w   #255,d3
+        bcs.s   mdmfind
+        lea     blank(pc),a0
+        moveq   #-1,d0
+        rts
+mdmfnd
+        lea     14(a0),a0
+        moveq   #0,d0
+        rts
+
 * The name of the place d1 on the shelf from the image at a4, its medium's:
 * as a place with a cartridge, and to the disk
 * d0-d3/a0-a1 destroyed
 mdname
-        move.w  d1,d0
+        move.w  d1,-(sp)
+        bsr.s   hal_mdmed
+        move.w  (sp)+,d0
         lsl.w   #4,d0           *sh.entry
         lea     sh_head+sh.names,a1
         add.w   d0,a1
         moveq   #sh.nlen-1,d2
-        move.l  a4,a0
-        moveq   #0,d3           the first sector the image has
-mdnfind
-        cmp.w   #$ffff,10(a0)
-        beq.s   mdnfnd
-        lea     md.slot(a0),a0
-        addq.w  #1,d3
-        cmp.w   #255,d3
-        bcs.s   mdnfind
-        lea     blank(pc),a0    none: a cartridge never formatted
-        bra.s   mdncp
-mdnfnd
-        lea     14(a0),a0       its medium name
 mdncp
         move.b  (a0)+,(a1)+
         dbra    d2,mdncp
         st      (a1)
-        lsr.w   #4,d0           the block the name is in
+
+* The block of what is where that has the entry d0 of the shelf, to the disk
+* d0-d3/a1 destroyed
+mdnblk
+        lsr.w   #4,d0           the block the entry is in
         lsr.w   #5,d0
         addq.w  #1,d0
         move.l  hv_mdpar(a5),d1
-        add.w   d0,d1
+        ext.l   d0
+        add.l   d0,d1
         lsl.w   #8,d0
         add.w   d0,d0           *512
         lea     sh_head,a1
@@ -559,6 +577,22 @@ mdncp
         moveq   #1,d2
         moveq   #1,d3
         bra.l   scrw
+
+* The cartridge at place d1 marked as changed by the QL, and on the disk the
+* first time
+* all registers kept
+mdmark
+        movem.l d0-d7/a0-a3,-(sp)
+        move.w  d1,d0
+        lsl.w   #4,d0           *sh.entry
+        lea     sh_head+sh.names+sh.chgd,a1
+        tst.b   0(a1,d0.w)
+        bne.s   mdmkd
+        st      0(a1,d0.w)
+        bsr.s   mdnblk
+mdmkd
+        movem.l (sp)+,d0-d7/a0-a3
+        rts
 
 blank
         dc.b    '          '
@@ -583,6 +617,7 @@ hal_mdslot
         bmi.l   mdsall
         subq.w  #1,d1
         bmi.l   mdsrts          no place for it
+        bsr.s   mdmark
         mulu    #md.slot,d0     the slot's first byte
         move.l  d0,d2
         add.l   #md.slot-1,d2   and its last
@@ -605,6 +640,10 @@ mdsall
         bsr.l   mdhead
         move.w  (sp)+,d1
 mdsimg
+        move.w  d1,d0
+        lsl.w   #4,d0           *sh.entry: changed, which mdname saves
+        lea     sh_head+sh.names+sh.chgd,a0
+        st      0(a0,d0.w)
         move.w  d1,-(sp)
         bsr.l   mdname
         move.w  (sp)+,d1

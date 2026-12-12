@@ -72,8 +72,13 @@ tools/mqlhd.py insert build/macql.hda 3 Game        # from the shelf into mdv3_
 tools/mqlhd.py eject build/macql.hda 3
 tools/mqlhd.py list build/macql.hda
 tools/mqlhd.py get build/macql.hda Data backup.mdv
+tools/mqlhd.py extract build/macql.hda Data         # its files, into a directory Data
 tools/mqlhd.py keyboard build/macql.hda es          # us, uk, es, de or fr
 ```
+
+What the QL writes to a cartridge goes to the disk at once, and the
+cartridges it wrote to are marked `changed` in `list` and in the keypad's 7:
+those are the ones to `get` or `extract` back.
 
 ### A library of QL software
 

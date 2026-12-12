@@ -295,11 +295,16 @@ The partition is a shelf of cartridges, 16 places unless `mqlhd.py new
 --shelf N` says otherwise, and the eight drives hold places of it. Its first
 9 blocks say what is where: `MQLMDV02`, the number of places, a byte a
 drive (its place plus one, or 0), and from byte 512 an entry of 16 bytes a
-place, the medium name and whether the place has a cartridge. Then 344
+place, the medium name, whether the place has a cartridge, and whether
+the QL has written to it since `mqlhd.py` put it there. Then 344
 blocks a place, its QLay image. The hardware layer keeps the 9 blocks in RAM
 (`sh_head`), reads each drive's place at the start, and writes each sector
 through to the place of its drive; a FORMAT in an empty drive takes a free
-place. A disk with no shelf gets one at the start, empty.
+place. The first write to a place sets its changed byte and writes that
+entry's block too, once; it is how the PC knows which cartridges have work
+to take back. With no free place, a FORMAT in an empty drive stays in RAM,
+and the overlay shows the drive's medium name with `unsaved`. A disk with
+no shelf gets one at the start, empty.
 
 The keypad's 7 shows the drives and the shelf over the QL's screen
 ([src/hal/drives.asm](../src/hal/drives.asm)), while the QL goes on running
@@ -324,7 +329,12 @@ Without a `boot` file and with only one program, it adds a `boot` that
 starts it, so it runs at F1/F2 like a cartridge in mdv1 of a real QL.
 `add` puts cartridges only on the shelf, `insert` and `eject` move them
 between the shelf and the drives, `get` takes a copy as a `.mdv`, and `list`
-shows the drives and the shelf. Files are laid on a new cartridge 12 slots
+shows the drives and the shelf, the cartridges the QL wrote to marked
+`changed`. `extract` writes a cartridge's files into a new directory, a
+file of type 1 or more with the Q-emulator header (`]!QDOS File Header`)
+that the directory source reads back, so that the QL's work comes back as
+files and goes on again as a cartridge. `remove` refuses a changed
+cartridge without `--force`. Files are laid on a new cartridge 12 slots
 apart, as FORMAT and the QL's own SAVE do: one after another, the scatter
 load of a file over 8K missed the next block and waited a revolution for
 each.

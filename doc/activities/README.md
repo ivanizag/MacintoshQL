@@ -29,6 +29,15 @@ The QL has colour and the Plus has black and white. The keypad's 6 goes
 through five ways of turning one into the other: a bar of each colour of the
 QL in each of them, and which one suits what.
 
+### [Your own cartridges, from the Internet](cartridges.md)
+
+<a href="cartridges.md"><img src="images/cartridges/drives.png" width="320" alt="Downloaded games on the shelf"></a>
+
+Two games downloaded from Dilwyn Jones's QL pages and put on the disk with
+`mqlhd.py`: Gomuku, which starts by itself from `mdv1_`, and 2048, put in a
+drive with the keypad's 7 and run from SuperBASIC. Then 2048 saved on a
+cartridge of your own, and its files taken back to the computer.
+
 ## The classics
 
 ### [The classics disk](classics.md)
