@@ -17,16 +17,31 @@
                                     a cartridge onto the shelf and into drive N
     tools/mqlhd.py get DISK CARTRIDGE OUT.mdv
                                     a copy of a cartridge, as a QLay image
-    tools/mqlhd.py remove DISK CARTRIDGE
-                                    a cartridge off the shelf, for good
+    tools/mqlhd.py extract DISK CARTRIDGE [DIR]
+                                    the files of a cartridge, into a new
+                                    directory, its name if not said
+    tools/mqlhd.py remove DISK CARTRIDGE [--force]
+                                    a cartridge off the shelf, for good; one
+                                    the QL changed only with --force
     tools/mqlhd.py list DISK        the drives, the shelf and the keyboard
     tools/mqlhd.py files SOURCE     the files of a cartridge
+    tools/mqlhd.py files DISK CARTRIDGE
+                                    the files of a cartridge on the shelf
     tools/mqlhd.py keyboard DISK NAME
                                     the keyboard layout the keys type
 
 A CARTRIDGE of the shelf is its medium name, or #N for the Nth place on the
 shelf. The keypad's 7 shows the drives and the shelf on the Mac, to change
 what is in the drives there (src/hal/drives.asm).
+
+What the QL writes to a cartridge goes to the disk at once, and the first
+time it does, the cartridge is marked as changed: list and the keypad's 7
+say so; a cartridge put on the shelf from here starts without the mark.
+To take the work back, list the disk, and get or extract the cartridges
+changed. extract writes each file as it is, but one of type 1 or more, a
+program, with
+the Q-emulator header "]!QDOS File Header" in front, to keep its type and
+data space: the directory is a cartridge again for add and put.
 
 The keyboard layouts are those of keyboards/: us, uk, es, de and fr, the
 United States, British, Spanish, German and French keyboards of the Plus.
@@ -60,8 +75,9 @@ The disk is what a BlueSCSI takes, for example as HD00_512.hda on its SD card:
                   the 9: 'MQLMDV02', how many places the shelf has (a word),
                   6 bytes, then a byte a drive, the place on the shelf of
                   its cartridge plus one, 0 for none. The other 8: 16 bytes
-                  a place, its medium name in 10 and a byte not 0 if the
-                  place has a cartridge.
+                  a place, its medium name in 10, a byte not 0 if the
+                  place has a cartridge, and a byte not 0 if the QL has
+                  written to it since it was put there.
 
 The hardware layer reads the cartridges at the start and writes every sector
 the QL writes back to the disk at once (src/hal/scsi.asm).
@@ -84,6 +100,7 @@ MDV_TYPE = b'MacintoshQL_MDV'
 MDV_MAGIC = b'MQLMDV02'
 HD_COUNT, HD_DRIVES, HD_NAMES = 8, 16, 512
 NAME_LEN, ENTRY = 10, 16
+CHANGED = NAME_LEN + 1          # the byte of an entry the hardware layer sets
 
 PAYLEN = 0x96                   # paylen in src/loader/boot.asm
 HS_MAGIC, HS_SIZE, HS_QLROM, HS_QLLEN = 4, 8, 16, 20    # src/inc/hal
@@ -274,6 +291,9 @@ class Shelf:
 
     def used(self, place):
         return self.head[HD_NAMES + place * ENTRY + NAME_LEN] != 0
+
+    def changed(self, place):
+        return self.head[HD_NAMES + place * ENTRY + CHANGED] != 0
 
     def name(self, place):
         e = HD_NAMES + place * ENTRY
@@ -578,6 +598,24 @@ def source(spec):
     return repaired(spec, data)
 
 
+def extract(image, out):
+    """the files of a cartridge into a new directory, out: a file of type 0
+    as it is, a program with a Q-emulator header, as dir_files reads it"""
+    if os.path.exists(out) and (not os.path.isdir(out) or os.listdir(out)):
+        sys.exit(f'{out} is there already: say another directory')
+    os.makedirs(out, exist_ok=True)
+    files = files_of(image)
+    for name, data, ftype, datas in files:
+        host = ''.join('_' if c in '/\\:*?"<>|\0' else c for c in name)
+        if ftype:
+            data = (b']!QDOS File Header' + bytes([0, 15, 0, ftype])
+                    + struct.pack('>II', datas, 0) + data)
+        with open(os.path.join(out, host), 'wb') as f:
+            f.write(data)
+        print(f'  {host:<36} {len(data):>7}' + (f' type {ftype}, with its header' if ftype else ''))
+    return files
+
+
 def repaired(spec, image):
     """a QLay image with the checksums of its sector and block headers made
     right. Images made by some tools have files written into them with the
@@ -642,13 +680,20 @@ def main():
     p.add_argument('disk')
     p.add_argument('cartridge')
     p.add_argument('out')
+    p = sub.add_parser('extract')
+    p.add_argument('disk')
+    p.add_argument('cartridge')
+    p.add_argument('dir', nargs='?')
     p = sub.add_parser('remove')
     p.add_argument('disk')
     p.add_argument('cartridge')
+    p.add_argument('--force', action='store_true',
+                   help='even if the QL has changed it')
     p = sub.add_parser('list')
     p.add_argument('disk')
     p = sub.add_parser('files')
     p.add_argument('source')
+    p.add_argument('cartridge', nargs='?')
     a = ap.parse_args()
 
     if a.cmd == 'new':
@@ -690,16 +735,30 @@ def main():
         with Shelf(a.disk) as sh:
             image = sh.image(sh.find(a.cartridge))
         open(a.out, 'wb').write(image)
+    elif a.cmd == 'extract':
+        with Shelf(a.disk) as sh:
+            image = sh.image(sh.find(a.cartridge))
+        name = medium(image)
+        out = a.dir or (name or a.cartridge.lstrip('#'))
+        print(f'{name or "(blank)"} into {out}')
+        extract(image, out)
     elif a.cmd == 'remove':
         with Shelf(a.disk, True) as sh:
             p = sh.find(a.cartridge)
+            if sh.changed(p) and not a.force:
+                sys.exit(f'{sh.name(p) or "(blank)"} has been changed by the QL: '
+                         'get or extract it first, or remove it with --force')
             for d in range(DRIVES):
                 if sh.drive(d) == p:
                     sh.set_drive(d, None)
             sh.set_entry(p, None)
             sh.save()
     elif a.cmd == 'files':
-        image = source(a.source)
+        if a.cartridge:
+            with Shelf(a.source) as sh:
+                image = sh.image(sh.find(a.cartridge))
+        else:
+            image = source(a.source)
         print(medium(image))
         for name, data, ftype, datas in files_of(image):
             print(f'  {name:<36} {len(data):>7} type {ftype}' + (f' data {datas}' if ftype == 1 else ''))
@@ -714,7 +773,8 @@ def main():
             for p in range(sh.count):
                 if sh.used(p):
                     inn = f'  in mdv{where[p] + 1}_' if p in where else ''
-                    print(f'  #{p + 1:<3} {sh.name(p) or "(blank)"}{inn}')
+                    chg = '  changed' if sh.changed(p) else ''
+                    print(f'  #{p + 1:<3} {sh.name(p) or "(blank)"}{inn}{chg}')
 
 
 if __name__ == '__main__':

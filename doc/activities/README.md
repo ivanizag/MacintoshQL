@@ -35,7 +35,8 @@ QL in each of them, and which one suits what.
 
 Two games downloaded from Dilwyn Jones's QL pages and put on the disk with
 `mqlhd.py`: Gomuku, which starts by itself from `mdv1_`, and 2048, put in a
-drive with the keypad's 7 and run from SuperBASIC.
+drive with the keypad's 7 and run from SuperBASIC. Then 2048 saved on a
+cartridge of your own, and its files taken back to the computer.
 
 ## The classics
 

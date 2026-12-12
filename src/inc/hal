@@ -28,8 +28,9 @@ sh_head  equ    $3ec000 the first mp.head blocks of the microdrives' partition:
 sh.count equ    8         word: the places on the shelf
 sh.drvs  equ    16        a byte a drive: its cartridge's place plus one, 0 none
 sh.names equ    512       16 bytes a place: its medium name, then a byte, not
-sh.entry equ    16          0 if the place has a cartridge
-sh.nlen  equ    10
+sh.entry equ    16          0 if the place has a cartridge, then a byte, not 0
+sh.nlen  equ    10          if the QL has written to it since tools/mqlhd.py
+sh.chgd  equ    11          put it there
 sh.max   equ    255       places on a shelf at most
 ql_shad  equ    $3e0000 shadow of the QL screen, 32K
 hal_stak equ    $3ec000 the hardware layer's own stack, before Minerva runs

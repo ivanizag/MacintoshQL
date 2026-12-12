@@ -15,7 +15,8 @@ MacintoshQL the cartridges live on the Plus's disk, on a shelf, and
 `mqlhd.py` is the script that puts them there. This page downloads two games
 from there, puts them on a copy of the basic disk, and plays each on the
 Plus: Gomuku, which starts by itself, and 2048, a SuperBASIC program run
-with `LRUN`.
+with `LRUN`. Then it saves 2048 on a cartridge of its own, and takes that
+back to the computer as files.
 
 ## What you need
 
@@ -184,7 +185,9 @@ shelf. Run the commands below in that folder.
     ![2048 in mdv1_](images/cartridges/drives.png)
 
     The drives and the shelf, as `mqlhd.py list` showed them on the
-    computer. 2048 goes into `mdv1_`, and Gomuku back to the shelf.
+    computer. 2048 goes into `mdv1_`, and Gomuku back to the shelf. The
+    disk keeps what the overlay changes: the next `mqlhd.py list` shows
+    2048 in `mdv1_`.
 
 11. **Press the keypad's 1**, F1.
 
@@ -206,6 +209,84 @@ shelf. Run the commands below in that folder.
     shades the tiles in colours; in the map of the text they are white, the
     numbers readable.
 
+## Take your work back
+
+13. **Press Command-Space**, the QL's CTRL-SPACE, which breaks into the
+    program, **and type `wmon`**, Toolkit II's command that puts the
+    windows back as they were at the start.
+
+14. **Press the keypad's 7, Up nine times to Blank1, 2, and the keypad's 7
+    again.** Blank1 is in `mdv2_`. **Then type:**
+
+    ```
+    format mdv2_Games
+    save mdv2_2048_bas
+    ```
+
+    ![2048 saved](images/cartridges/saved.png)
+
+    `FORMAT` gives the cartridge in `mdv2_` a name, Games, and says how
+    many of its sectors are good, here all 254. `SAVE` writes the program
+    in memory to it. What the QL writes goes to the disk at once: switching
+    off loses none of it.
+
+15. **Press the keypad's 7.**
+
+    ![Games changed](images/cartridges/changed.png)
+
+    The shelf says `changed` by Games: the QL has written to it since it
+    was put on the disk. A cartridge put on the shelf from the computer
+    starts without the mark.
+
+16. **Switch the Plus off, put the SD card in the computer, and list the
+    disk** (on the card, or copied back to the folder):
+
+    ```bash
+    python3 mqlhd.py list macql-basic.hda
+    ```
+
+    ```
+    keyboard us
+    mdv1_ 2048 (#10)
+    mdv2_ Games (#1)
+    mdv3_ -
+    mdv4_ -
+    mdv5_ -
+    mdv6_ -
+    mdv7_ -
+    mdv8_ -
+    shelf, 16 places:
+      #1   Games  in mdv2_  changed
+      #2   Blank2
+      #3   Blank3
+      #4   Blank4
+      #5   Blank5
+      #6   Blank6
+      #7   Blank7
+      #8   Blank8
+      #9   Gomuku
+      #10  2048  in mdv1_
+    ```
+
+    The cartridges marked `changed` are the ones with work to take back.
+
+17. **Extract Games:**
+
+    ```bash
+    python3 mqlhd.py extract macql-basic.hda Games
+    ```
+
+    ```
+    Games into Games
+      2048_bas                                2983
+    ```
+
+    Its files are in a new folder, `Games`, each as it is on the
+    cartridge: `2048_bas` is the program as text, to read or change with
+    any editor. A program to `EXEC`, of type 1, would have a header of 30
+    bytes in front, the Q-emulator's, which keeps its type and data space.
+    The folder is a cartridge again for `put` and `add`, as the zips were.
+
 ## Other things the script does
 
 Each with the disk switched off, out of the Plus:
@@ -215,6 +296,7 @@ python3 mqlhd.py insert macql-basic.hda 2 Blank1        # a cartridge of the she
 python3 mqlhd.py eject macql-basic.hda 2                # mdv2_ empty, its cartridge on the shelf
 python3 mqlhd.py add macql-basic.hda blank:Letters      # a new blank cartridge, named Letters
 python3 mqlhd.py add macql-basic.hda Game.mdv           # an image of a whole cartridge
+python3 mqlhd.py files macql-basic.hda Letters         # the files of a cartridge on the shelf
 python3 mqlhd.py get macql-basic.hda Letters letters.mdv  # a copy of a cartridge, as an image
 python3 mqlhd.py remove macql-basic.hda 2048            # a cartridge off the shelf, for good
 ```
@@ -223,8 +305,14 @@ A cartridge is named by its name on the shelf, or by its place, as `#10`.
 A folder of files can be a cartridge too, as a zip is. The images of whole
 cartridges, `.mdv`, are the ones of the QLay emulator, which many
 collections use. `get` is how a cartridge the QL wrote on comes back to the
-computer, to keep or to give to an emulator. `python3 mqlhd.py -h` lists
-them all.
+computer whole, to keep or to give to an emulator. `remove` refuses a
+cartridge marked `changed`, unless told `--force`. `python3 mqlhd.py -h`
+lists them all.
+
+A cartridge formatted in an empty drive takes a free place on the shelf.
+With none free, it stays in the Plus's memory only, and the keypad's 7
+shows it in its drive as `unsaved`: it is lost when the Plus is switched
+off. Remove a cartridge from the shelf with `mqlhd.py` to make room.
 
 ## What next
 

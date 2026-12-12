@@ -11,11 +11,14 @@
 * gives a blank one, for FORMAT. A drive that is running is not changed.
 * The keypad's 1 to 4, F1 to F4, restart the QL as that key does at its start
 * screen, which then boots the cartridge in mdv1_; not while a drive runs.
+* A cartridge the QL has written to says so on the shelf: changed, for
+* tools/mqlhd.py to take back. A drive with a cartridge the disk has no
+* place for, formatted with the shelf full, shows its name and unsaved.
 * The cartridges themselves are read and written by hal_mdput (scsi.asm).
 
         xdef    hal_drdraw,hal_drkey
         xref    hal_font,hal_mdput,kc_str,kc_text,kc_fill,kc_rect,kc_hline
-        xref    hal_reset
+        xref    hal_reset,hal_mdmed
 
         include 'dev7_mql_inc_mac'
         include 'dev7_mql_inc_hal'
@@ -166,7 +169,33 @@ drvrw1
         lea     sh_head+sh.drvs,a2
         move.b  0(a2,d6.w),d1
         subq.w  #1,d1
+        bpl.s   drvplc
+        movem.l d3/a0/a4,-(sp)  none: unless its image has a cartridge
+        lea     md_base,a4
+        move.w  d6,d0
+        bra.s   drvimi
+drvimn
+        add.l   #md.len,a4
+drvimi
+        dbra    d0,drvimn
+        bsr.l   hal_mdmed
+        bne.s   drvnone
+        moveq   #sh.nlen-1,d0   formatted with the shelf full: not on it
+drvncp
+        move.b  (a0)+,(a1)+
+        dbra    d0,drvncp
+        lea     unsaved(pc),a0
+        moveq   #uns.len-1,d0
+drvucp
+        move.b  (a0)+,(a1)+
+        dbra    d0,drvucp
+        movem.l (sp)+,d3/a0/a4
+        bra.s   drvnmd
+drvnone
+        movem.l (sp)+,d3/a0/a4
+drvplc
         bsr.l   name
+drvnmd
         bsr.l   running
         bne.s   drvidle
         move.b  #' ',(a1)+
@@ -227,7 +256,7 @@ shfin
         subq.w  #1,d1
         cmp.w   d6,d1
         dbeq    d0,shfin
-        bne.s   shfout
+        bne.s   shfnin
         lea     in.drv(pc),a2
         moveq   #in.len-1,d1
 shfcp
@@ -235,6 +264,23 @@ shfcp
         dbra    d1,shfcp
         add.b   #'1',d0
         move.b  d0,-2(a1)
+        bra.s   shfchg
+shfnin
+        moveq   #in.len-1,d1    in no drive: as wide
+shfsp
+        move.b  #' ',(a1)+
+        dbra    d1,shfsp
+shfchg
+        move.w  d6,d1           written to by the QL
+        lsl.w   #4,d1           *sh.entry
+        lea     sh_head+sh.names+sh.chgd,a2
+        tst.b   0(a2,d1.w)
+        beq.s   shfout
+        lea     changed(pc),a2
+        moveq   #chg.len-1,d1
+shfccp
+        move.b  (a2)+,(a1)+
+        dbra    d1,shfccp
 shfout
         move.w  #dx.shf,d0
         move.w  d7,d1
@@ -590,6 +636,12 @@ h.plc
 in.drv
         dc.b    '  in mdvN_'
 in.len   equ    10
+changed
+        dc.b    '  changed'
+chg.len  equ    9
+unsaved
+        dc.b    ' unsaved'
+uns.len  equ    8
 blank
         dc.b    '(blank)   '
 m.run

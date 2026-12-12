@@ -100,7 +100,7 @@ func cartridgesScreenshots(t *testing.T) {
 
 	// The Plus on that disk, in the map of the text: F1 starts the QL, and
 	// Minerva runs mdv1_boot, which starts Gomuku. Recorded.
-	m := plusWith(t, disk)
+	m := plusOn(t, disk)
 	switchOn(t, m)
 	mapColours(t, m, 4)
 	booting := mac.Record(operator.New(m), "")
@@ -139,4 +139,35 @@ func cartridgesScreenshots(t *testing.T) {
 	}
 	playing.Run(60, 6)
 	must(t, album.SaveRecording(playing, "playing", 300))
+
+	// Command-Space, the QL's CTRL-SPACE, breaks it, and WMON puts the
+	// windows back as they were at the start; Blank1 in mdv2_,
+	// formatted as Games, and 2048 saved on it
+	press(t, m, "Command+Space")
+	m.RunFrames(60)
+	typeIn(t, m, "wmon\n")
+	m.RunFrames(60)
+	press(t, m, "Keypad7")
+	m.RunFrames(30)
+	for i := 10; i > 1; i-- {
+		press(t, m, "Up")
+	}
+	press(t, m, "2")
+	press(t, m, "Keypad7")
+	m.RunFrames(30)
+	typeIn(t, m, "format mdv2_Games\n")
+	m.RunFrames(600)
+	typeIn(t, m, "save mdv2_2048_bas\n")
+	m.RunFrames(900)
+	must(t, album.Screenshot(m, "saved"))
+
+	// The shelf says what the QL has changed
+	press(t, m, "Keypad7")
+	m.RunFrames(30)
+	must(t, album.Screenshot(m, "changed"))
+
+	// Switched off, and the disk on the computer again
+	m.Close()
+	mqlhd(t, dir, "list", "macql-basic.hda")
+	mqlhd(t, dir, "extract", "macql-basic.hda", "Games")
 }
