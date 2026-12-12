@@ -306,7 +306,11 @@ The keypad's 7 shows the drives and the shelf over the QL's screen
 under it; keys go to it and not to the QL. Putting a cartridge in a drive
 reads its place into the drive's image (`hal_mdput`), and Minerva sees a new
 medium as it would after a swap on a real QL. A drive that is running
-(`sv_mdrun`) is not changed. A whole drawing of it takes the time of eight
+(`sv_mdrun`) is not changed. The keypad's 1 to 4, F1 to F4, restart the QL
+(`hal_reset`, Minerva's reset type in `d1`) with the flags the key would
+leave at the start screen and the bit that skips it, so Minerva goes on to
+`mdv1_boot`; not while a drive runs, as a sector could be cut half written.
+The cartridges are the hardware layer's, and stay in the drives. A whole drawing of it takes the time of eight
 frames, the characters drawn a pixel row at a time; a move draws only the
 two rows that change, and a scroll only the shelf, so that keys repeating
 are not lost.

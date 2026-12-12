@@ -53,7 +53,9 @@ and eight drives that hold cartridges of the shelf. On the Mac, the keypad's
 7 shows the drives and the shelf: the arrows and Tab choose, 1 to 8 or
 Return put the cartridge chosen in a drive, Del takes it out, and the
 keypad's 7 again goes back to the QL, which goes on running meanwhile. A
-drive that is running is not changed.
+drive that is running is not changed. The keypad's 1 to 4, F1 to F4, restart
+the QL as that key does at Minerva's start screen, and so boot the cartridge
+in `mdv1_`.
 
 Every disk the Makefile makes, but `halonly.hda`, comes with eight blank
 formatted cartridges on the shelf, Blank1 to Blank8, to save to: put one in

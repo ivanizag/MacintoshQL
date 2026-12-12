@@ -186,6 +186,41 @@ func TestARunningDriveIsNotChanged(t *testing.T) {
 	noException(t, m)
 }
 
+// F1 to F4 in the overlay restart the QL as at Minerva's start screen, and
+// the cartridge put in mdv1_ boots
+func TestTheDrivesOverlayRestartsTheQL(t *testing.T) {
+	disk := emptyShelf(t)
+	mqlhd(t, "put", disk, "1", hostCartridge(t, "One", "boot", []byte("POKE 98560,1\n")))
+	mqlhd(t, "add", disk, hostCartridge(t, "Two", "boot", []byte("POKE 98560,2\n")))
+	m := startBoot(t, disk)
+	defer func() {
+		if t.Failed() {
+			saveScreen(t, m)
+		}
+	}()
+	if v := m.Peek(pokeArea); v != 1 {
+		t.Fatalf("One's boot did not run: %v", v)
+	}
+
+	key(t, m, "Keypad7")
+	key(t, m, "Tab")
+	key(t, m, "Down")
+	key(t, m, "1")
+	m.RunFrames(60)
+	key(t, m, "Keypad1")
+	m.RunFrames(1500)
+	noException(t, m)
+	if v := m.Peek(pokeArea); v != 2 {
+		t.Errorf("Two's boot did not run after the restart: %v", v)
+	}
+
+	// the overlay has gone, and the keyboard goes to SuperBASIC again
+	basicWait(t, m, "POKE 98560,7")
+	if v := m.Peek(pokeArea); v != 7 {
+		t.Errorf("SuperBASIC did not get the keys after the restart: %v", v)
+	}
+}
+
 // A move draws only the rows that change, and a scroll only the shelf: a
 // whole drawing takes several frames, and keys pressed quickly would be lost
 func TestTheShelfScrollsWithEveryKey(t *testing.T) {

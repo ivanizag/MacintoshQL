@@ -46,4 +46,17 @@ func classicsScreenshots(t *testing.T) {
 	typeIn(t, m, "lrun mdv1_boot\n")
 	m.RunFrames(900)
 	must(t, album.Screenshot(m, "qlgames"))
+
+	// Mines put in mdv1_, and the QL restarted from the drives with F1,
+	// which boots it
+	press(t, m, "Keypad7")
+	for i := placeQLGames; i < placeMines; i++ {
+		press(t, m, "Down")
+	}
+	press(t, m, "1")
+	m.RunFrames(60)
+	must(t, album.Screenshot(m, "restart"))
+	press(t, m, "Keypad1")
+	m.RunFrames(1500)
+	must(t, album.Screenshot(m, "restarted"))
 }
