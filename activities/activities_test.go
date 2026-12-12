@@ -45,6 +45,7 @@ func TestActivityScreenshots(t *testing.T) {
 	t.Run("games", gamesScreenshots)
 	t.Run("mines", minesScreenshots)
 	t.Run("qpac2", qpac2Screenshots)
+	t.Run("cartridges", cartridgesScreenshots)
 }
 
 const (
