@@ -41,7 +41,7 @@ on izmac, which shows what the Plus would. Its parts are:
    images:**
 
    ```bash
-   ./dmake VERSION=v0.1 build/macql.hda classics
+   ./dmake VERSION=v0.2 build/macql.hda classics
    MQL_ACTIVITY_SCREENSHOTS=1 go test -count=1 -run 'TestActivityScreenshots/<name>' ./activities
    ```
 

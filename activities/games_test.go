@@ -114,7 +114,7 @@ var games = []game{
 		g.wait(600)
 		g.picture("instructions")
 		g.press("Space")
-		g.wait(570) // timing-sensitive: other waits get the demonstration
+		g.wait(660) // timing-sensitive: the menu takes keys only at times
 		g.startRecording()
 		g.tap("Down", "Down", "Space")
 		g.record(300)

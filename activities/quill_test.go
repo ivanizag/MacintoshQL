@@ -46,7 +46,7 @@ func quillScreenshots(t *testing.T) {
 	typeIn(t, m, "s")
 	m.RunFrames(60)
 	typeIn(t, m, "mdv2_letter\n")
-	m.RunFrames(600)
+	m.RunFrames(900)
 	must(t, album.Screenshot(m, "same-document"))
 	press(t, m, "Return")
 	m.RunFrames(300)
