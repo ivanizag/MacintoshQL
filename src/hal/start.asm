@@ -7,7 +7,7 @@
 * the QL. Without a Minerva on the disk it frames the screen, reads the
 * microdrives all the same, and waits for interrupts instead.
 
-        xdef    hal_head
+        xdef    hal_head,hal_reset
         xref    hal_vecs,hal_via,hal_l1,hal_tabs,hal_ipcrw,hal_scrin,hal_rtc,hal_splash
         xref    hal_mdsec,hal_mdrd,hal_mdvr,hal_mdwr,hal_mdfmt,hal_mdload,hal_kbenc
 
@@ -119,6 +119,7 @@ qlstart
 * the interrupt vectors of the Mac's chips pointing at us, and in at its reset
 * entry with the magic that says d1 is meant.
 reset
+hal_reset
         move.w  #$2700,sr
         lea     hal_stak,sp
         lea     hal_base,a5

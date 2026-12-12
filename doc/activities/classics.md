@@ -75,6 +75,26 @@ same way if yours is not the US one.
    other way, by putting the cartridge in `mdv1_` at Minerva's start screen
    and pressing F1 (or F4).
 
+## Restart with another cartridge
+
+6. **Press the keypad's 7, Down nine times to Mines, and 1.**
+
+   ![Mines in mdv1_](images/classics/restart.png)
+
+   Mines is in `mdv1_` now, but the games cartridge is still running. The
+   bar at the bottom has another key: F1-F4 boots `mdv1_`.
+
+7. **Press the keypad's 1**, F1.
+
+   ![Mines booted](images/classics/restarted.png)
+
+   With the drives shown, the keypad's 1 to 4 restart the QL as F1 to F4 do
+   at Minerva's start screen: the program running goes, and the QL boots
+   the cartridge in `mdv1_` by itself, as a QL did when it was switched on
+   with a cartridge in. Assault and Speed want the keypad's 4, F4. While a
+   drive is running nothing restarts: a message says to wait till it stops,
+   and then the key works.
+
 ## The blank cartridges
 
 The last eight places of the shelf, Blank1 to Blank8, are empty cartridges

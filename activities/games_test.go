@@ -114,7 +114,7 @@ var games = []game{
 		g.wait(600)
 		g.picture("instructions")
 		g.press("Space")
-		g.wait(600)
+		g.wait(570) // timing-sensitive: other waits get the demonstration
 		g.startRecording()
 		g.tap("Down", "Down", "Space")
 		g.record(300)

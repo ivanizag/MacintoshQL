@@ -65,9 +65,28 @@ func TestMinervaStarts(t *testing.T) {
 	if top := m.PeekLong(sysvars + svRamt); top != qlTop {
 		t.Errorf("Minerva has its RAM up to %06x, wanted %06x", top, qlTop)
 	}
-	// it waits for F1 or F2, running in its own ROM
-	if pc := m.GetPC(); pc >= 0xc000 {
-		t.Errorf("the processor is at %06x, outside Minerva's ROM", pc)
+	// it waits for F1 or F2, running in its own ROM (Toolkit II in the slot
+	// after it, if the disk has it) with the hardware layer's interrupts in
+	// between: a whole frame of it, as one moment may be in an interrupt
+	romEnd := m.PeekLong(halBase + hsQllen)
+	inROM, elsewhere := 0, uint32(0)
+	m.SetStepHook(func(pc uint32) bool {
+		switch {
+		case pc < 0xc000:
+			inROM++
+		case pc < romEnd:
+		case pc < halBase || pc >= halBase+0x20000:
+			elsewhere = pc
+		}
+		return false
+	})
+	m.RunFrames(1)
+	m.SetStepHook(nil)
+	if inROM == 0 {
+		t.Errorf("the processor was never in Minerva's ROM in a frame")
+	}
+	if elsewhere != 0 {
+		t.Errorf("the processor was at %06x, outside the ROM and the hardware layer", elsewhere)
 	}
 }
 

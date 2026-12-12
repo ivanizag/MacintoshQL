@@ -9,10 +9,13 @@
 * takes a cartridge out, the chosen drive's, or the drive's that has the
 * cartridge chosen on the shelf. A place of the shelf with no cartridge
 * gives a blank one, for FORMAT. A drive that is running is not changed.
+* The keypad's 1 to 4, F1 to F4, restart the QL as that key does at its start
+* screen, which then boots the cartridge in mdv1_; not while a drive runs.
 * The cartridges themselves are read and written by hal_mdput (scsi.asm).
 
         xdef    hal_drdraw,hal_drkey
         xref    hal_font,hal_mdput,kc_str,kc_text,kc_fill,kc_rect,kc_hline
+        xref    hal_reset
 
         include 'dev7_mql_inc_mac'
         include 'dev7_mql_inc_hal'
@@ -423,6 +426,12 @@ drkey
         beq.l   kret
         cmp.b   #mk.ent,d1
         beq.l   kret
+        lea     fkeys(pc),a1    F1 to F4 on the keypad
+        moveq   #3,d6
+kfk
+        cmp.b   0(a1,d6.w),d1
+        dbeq    d6,kfk
+        beq.l   krest
         lea     digits(pc),a1   1 to 8 of the main keys
         moveq   #md.drivs-1,d6
 kdig
@@ -495,7 +504,7 @@ kdelf
         bne.s   krts            in no drive
 kdelit
         bsr.l   running
-        beq.s   kbusy
+        beq.l   kbusy
         moveq   #-1,d1
         bra.l   hal_mdput
 
@@ -534,6 +543,32 @@ kputn
         bra.l   hal_mdput
 kputb
         addq.l  #2,sp
+        bra.s   kbusy
+
+* F1 to F4, d6 0 to 3: the QL restarted as that key does at Minerva's start
+* screen, with the flags it would leave (sb/start.asm) and bit 4 set, which
+* skips the screen; Minerva then boots mdv1_. The overlay goes, and the key's
+* release is of no harm to the new QL. The keyboard, stopped between a key
+* and its next Inquiry, starts over by itself in kb.wait ticks (kbd.asm).
+krest
+        move.l  hv_sv(a0),a1
+        moveq   #0,d0
+        move.b  sv_mdrun(a1),d0
+        beq.s   krgo
+        subq.b  #1,d0           a drive is running: wait for it
+        move.b  d0,d6
+        bra.s   kbusy
+krgo
+        clr.b   hv_kcap(a0)
+        clr.b   hv_ovdr(a0)
+        clr.b   hv_held(a0)
+        move.w  #256,hv_force(a0) the QL's screen all over again
+        move.l  #ql_top,d1      the memory of ql.reset, and the flags
+        move.b  fflags(pc,d6.w),d1
+        bra.l   hal_reset
+fflags
+        dc.b    $11,$19,$91,$99 monitor, TV, and the two with two screens,
+*                               quick, ROMs scanned, no selection
 kbusy
         move.b  d6,hv_dmsd(a0)
         st      hv_dmsg(a0)
@@ -541,6 +576,8 @@ kbusy
 
 digits
         dc.b    $12,$13,$14,$15,$17,$16,$1a,$1c Mac key codes of 1 to 8
+fkeys
+        dc.b    $53,$54,$55,$56 the keypad's 1 to 4, at $40 up
 
 title
         dc.b    23,'MacintoshQL microdrives'
@@ -562,8 +599,8 @@ hint1
         dc.b    73,'Up, down: choose  Tab: drives or shelf  1-8, Return: '
         dc.b    'put it in that drive'
 hint2
-        dc.b    59,'Del: take it out  * running  The keypad',$27,'s 7 '
-        dc.b    'takes this away'
+        dc.b    78,'Del: take it out  * running  F1-F4: boot mdv1_  '
+        dc.b    'The keypad',$27,'s 7 takes this away'
         ds.w    0
 
         end
